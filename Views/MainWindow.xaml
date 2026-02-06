@@ -194,7 +194,11 @@
             </Border>
 
             <!-- 中间右侧：图片预览 -->
-            <Border Grid.Column="2" Style="{StaticResource PreviewAreaStyle}" Margin="4,0,0,0">
+            <Border Grid.Column="2" Style="{StaticResource PreviewAreaStyle}" Margin="4,0,0,0"
+                    AllowDrop="True"
+                    DragEnter="PreviewArea_DragEnter"
+                    DragOver="PreviewArea_DragOver"
+                    Drop="PreviewArea_Drop">
                 <Grid>
                     <!-- 标题 -->
                     <TextBlock Text="📷 图片预览"
@@ -213,6 +217,23 @@
                                Foreground="{StaticResource TextSecondaryBrush}"
                                FontSize="16"
                                Visibility="{Binding CurrentImage, Converter={StaticResource InverseNullToBoolConverter}}" />
+
+                    <!-- 拖拽提示 -->
+                    <Border x:Name="DragOverlay"
+                            Background="#80000000"
+                            BorderBrush="{StaticResource AccentBrush}"
+                            BorderThickness="2"
+                            CornerRadius="4"
+                            Margin="12"
+                            Visibility="Collapsed"
+                            Panel.ZIndex="10">
+                        <TextBlock Text="释放以导入图片"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   Foreground="White"
+                                   FontSize="18"
+                                   FontWeight="Bold" />
+                    </Border>
 
                     <!-- 图片画布 -->
                     <Border x:Name="ImagePreviewBorder"

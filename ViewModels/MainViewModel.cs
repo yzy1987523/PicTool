@@ -324,24 +324,29 @@ public class MainViewModel : INotifyPropertyChanged
 
         if (dialog.ShowDialog() == true)
         {
-            try
-            {
-                var bitmap = new BitmapImage();
-                bitmap.BeginInit();
-                bitmap.UriSource = new Uri(dialog.FileName);
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                bitmap.EndInit();
-                bitmap.Freeze();
+            LoadImageFromPath(dialog.FileName);
+        }
+    }
 
-                CurrentImage = bitmap;
-                AutoDetectBackground();
-                Redetect();
-                StatusMessage = $"已加载: {Path.GetFileName(dialog.FileName)}";
-            }
-            catch (Exception ex)
-            {
-                System.Windows.MessageBox.Show($"加载图片失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+    public void LoadImageFromPath(string filePath)
+    {
+        try
+        {
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.UriSource = new Uri(filePath);
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.EndInit();
+            bitmap.Freeze();
+
+            CurrentImage = bitmap;
+            AutoDetectBackground();
+            Redetect();
+            StatusMessage = $"已加载: {Path.GetFileName(filePath)}";
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"加载图片失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

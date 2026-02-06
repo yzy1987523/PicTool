@@ -197,4 +197,69 @@ public partial class MainWindow : Window
         border.Cursor = System.Windows.Input.Cursors.Arrow;
         e.Handled = true;
     }
+
+    // ========== 拖拽导入图片事件 ==========
+    private void PreviewArea_DragEnter(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            var files = (string[]?)e.Data.GetData(DataFormats.FileDrop);
+            if (files != null && files.Length > 0 && IsImageFile(files[0]))
+            {
+                e.Effects = DragDropEffects.Copy;
+                DragOverlay.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                e.Effects = DragDropEffects.None;
+            }
+        }
+        else
+        {
+            e.Effects = DragDropEffects.None;
+        }
+        e.Handled = true;
+    }
+
+    private void PreviewArea_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            var files = (string[]?)e.Data.GetData(DataFormats.FileDrop);
+            if (files != null && files.Length > 0 && IsImageFile(files[0]))
+            {
+                e.Effects = DragDropEffects.Copy;
+            }
+            else
+            {
+                e.Effects = DragDropEffects.None;
+            }
+        }
+        e.Handled = true;
+    }
+
+    private void PreviewArea_Drop(object sender, DragEventArgs e)
+    {
+        DragOverlay.Visibility = Visibility.Collapsed;
+
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            var files = (string[]?)e.Data.GetData(DataFormats.FileDrop);
+            if (files != null && files.Length > 0)
+            {
+                var imageFile = files[0];
+                if (IsImageFile(imageFile))
+                {
+                    ViewModel.LoadImageFromPath(imageFile);
+                }
+            }
+        }
+        e.Handled = true;
+    }
+
+    private bool IsImageFile(string filePath)
+    {
+        var extension = System.IO.Path.GetExtension(filePath).ToLowerInvariant();
+        return extension is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif" or ".tiff" or ".webp";
+    }
 }
