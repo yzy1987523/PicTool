@@ -24,7 +24,7 @@ public class MainViewModel : INotifyPropertyChanged
     private readonly PngExporter _exporter = new();
 
     private BitmapSource? _currentImage;
-    private string _outputDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "PicTool_Export");
+    private string _outputDirectory;
     private string _statusMessage = "就绪";
     private string _imageInfo = "";
     private bool _removeBackground = true;
@@ -71,6 +71,8 @@ public class MainViewModel : INotifyPropertyChanged
             {
                 _outputDirectory = value;
                 OnPropertyChanged();
+                // 保存设置
+                SettingsManager.Save(new AppSettings { OutputDirectory = value });
             }
         }
     }
@@ -254,6 +256,10 @@ public class MainViewModel : INotifyPropertyChanged
 
     public MainViewModel()
     {
+        // 加载保存的设置
+        var settings = SettingsManager.Load();
+        _outputDirectory = settings.OutputDirectory;
+
         OpenImageCommand = new RelayCommand(OpenImage);
         PreviewExportCommand = new RelayCommand(ShowPreviewWindow);
         ShowExportPreviewCommand = new RelayCommand(UpdatePreview, () => HasSelectedElements);
