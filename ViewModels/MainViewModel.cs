@@ -236,6 +236,7 @@ public class MainViewModel : INotifyPropertyChanged
 
     public ICommand OpenImageCommand { get; }
     public ICommand PreviewExportCommand { get; }
+    public ICommand ShowExportPreviewCommand { get; }
     public ICommand ZoomInCommand { get; }
     public ICommand ZoomOutCommand { get; }
     public ICommand FitToWindowCommand { get; }
@@ -253,6 +254,7 @@ public class MainViewModel : INotifyPropertyChanged
     {
         OpenImageCommand = new RelayCommand(OpenImage);
         PreviewExportCommand = new RelayCommand(ShowPreviewWindow);
+        ShowExportPreviewCommand = new RelayCommand(UpdatePreview, () => HasSelectedElements);
         ZoomInCommand = new RelayCommand(() => ZoomLevel += 0.1);
         ZoomOutCommand = new RelayCommand(() => ZoomLevel -= 0.1);
         FitToWindowCommand = new RelayCommand(FitToWindow);

@@ -116,6 +116,11 @@
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 Padding="12,4"
                                 Margin="8,0,0,0" />
+                        <Button Content="👁️ 呈现"
+                                Command="{Binding ShowExportPreviewCommand}"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Padding="12,4"
+                                Margin="8,0,0,0" />
                     </StackPanel>
 
                     <!-- 元素列表 -->

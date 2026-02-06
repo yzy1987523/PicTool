@@ -292,11 +292,11 @@ public class PngExporter
         index = 0;
         for (int row = 0; row < rows; row++)
         {
-            // 计算当前行的Y位置
-            int destY = padding;
+            // 计算当前行的Y位置（基础位置，不包含居中偏移）
+            int rowBaseY = padding;
             for (int r = 0; r < row; r++)
             {
-                destY += rowHeights[r] + padding;
+                rowBaseY += rowHeights[r] + padding;
             }
 
             for (int col = 0; col < cols; col++)
@@ -312,16 +312,16 @@ public class PngExporter
                 var elemPixels = new byte[elemHeight * elemStride];
                 preview.CopyPixels(elemPixels, elemStride, 0);
 
-                // 计算当前列的X位置
-                int destX = padding;
+                // 计算当前列的X位置（基础位置）
+                int colBaseX = padding;
                 for (int c = 0; c < col; c++)
                 {
-                    destX += colWidths[c] + padding;
+                    colBaseX += colWidths[c] + padding;
                 }
 
                 // 在单元格中居中
-                destX += (colWidths[col] - elemWidth) / 2;
-                destY += (rowHeights[row] - elemHeight) / 2;
+                int destX = colBaseX + (colWidths[col] - elemWidth) / 2;
+                int destY = rowBaseY + (rowHeights[row] - elemHeight) / 2;
 
                 // 应用整体缩放
                 if (scale < 1.0)
