@@ -39,22 +39,38 @@
                     </Grid.RowDefinitions>
                     
                     <!-- 缩放控制工具栏 -->
-                    <ToolBar Grid.Row="0" Background="#444">
-                        <Button Content="-" Command="{Binding ZoomOutCommand}" Width="30" Height="24" FontSize="14" FontWeight="Bold"/>
-                        <Slider Value="{Binding ZoomLevel}" Minimum="0.1" Maximum="3.0" TickFrequency="0.1" Width="150" 
-                                VerticalAlignment="Center" Margin="5,0"/>
-                        <Button Content="+" Command="{Binding ZoomInCommand}" Width="30" Height="24" FontSize="14" FontWeight="Bold"/>
-                        <TextBlock Text="{Binding ZoomLevel, StringFormat='{}{0:P0}'}" Foreground="White" VerticalAlignment="Center" Margin="5,0"/>
-                        <Separator Margin="10,0"/>
-                        <Button Content="适应窗口" Command="{Binding FitToWindowCommand}" Margin="5,0"/>
-                        <Button Content="实际大小" Command="{Binding ActualSizeCommand}" Margin="5,0"/>
-                    </ToolBar>
+                    <Border Grid.Row="0" Background="#444" Height="32">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="5,0">
+                            <Button Content="-" Command="{Binding ZoomOutCommand}" Width="26" Height="22" FontSize="12" FontWeight="Bold"/>
+                            <Slider Value="{Binding ZoomLevel}" Minimum="0.1" Maximum="3.0" TickFrequency="0.1" Width="120" 
+                                    VerticalAlignment="Center" Margin="8,0"/>
+                            <Button Content="+" Command="{Binding ZoomInCommand}" Width="26" Height="22" FontSize="12" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding ZoomLevel, StringFormat='{}{0:P0}'}" Foreground="White" VerticalAlignment="Center" Margin="8,0" Width="45"/>
+                            <Separator Margin="10,0" Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}"/>
+                            <Button Content="适应窗口" Command="{Binding FitToWindowCommand}" Padding="8,2" Margin="3,0"/>
+                            <Button Content="实际大小" Command="{Binding ActualSizeCommand}" Padding="8,2" Margin="3,0"/>
+                        </StackPanel>
+                    </Border>
                     
-                    <!-- 预览区域 -->
-                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                        <Grid LayoutTransform="{Binding ZoomTransform}">
-                            <Image Source="{Binding CurrentImage}" Stretch="None"/>
-                            <ItemsControl ItemsSource="{Binding DetectedElements}" IsHitTestVisible="False">
+                    <!-- 预览区域 - 使用Canvas实现拖动 -->
+                    <Border Grid.Row="1" Background="#222" ClipToBounds="True"
+                            MouseWheel="PreviewBorder_MouseWheel"
+                            MouseLeftButtonDown="PreviewBorder_MouseLeftButtonDown"
+                            MouseMove="PreviewBorder_MouseMove"
+                            MouseLeftButtonUp="PreviewBorder_MouseLeftButtonUp">
+                        <Canvas x:Name="PreviewCanvas">
+                            <Canvas.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform ScaleX="{Binding ZoomLevel}" ScaleY="{Binding ZoomLevel}"/>
+                                    <TranslateTransform X="{Binding PanX}" Y="{Binding PanY}"/>
+                                </TransformGroup>
+                            </Canvas.RenderTransform>
+                            
+                            <Image Source="{Binding CurrentImage}" Stretch="None"
+                                   Canvas.Left="0" Canvas.Top="0"/>
+                            
+                            <ItemsControl ItemsSource="{Binding DetectedElements}" IsHitTestVisible="False"
+                                          Canvas.Left="0" Canvas.Top="0">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <Canvas Width="{Binding ImageWidth}" Height="{Binding ImageHeight}"/>
@@ -76,8 +92,8 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </Grid>
-                    </ScrollViewer>
+                        </Canvas>
+                    </Border>
                 </Grid>
             </Border>
 

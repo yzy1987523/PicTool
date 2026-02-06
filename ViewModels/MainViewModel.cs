@@ -26,6 +26,8 @@ public class MainViewModel : INotifyPropertyChanged
     private string _imageInfo = "";
     private bool _removeBackground = true;
     private double _zoomLevel = 1.0;
+    private double _panX = 0;
+    private double _panY = 0;
 
     public ObservableCollection<DetectedElement> DetectedElements { get; } = new();
 
@@ -111,12 +113,35 @@ public class MainViewModel : INotifyPropertyChanged
             {
                 _zoomLevel = Math.Clamp(value, 0.1, 3.0);
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(ZoomTransform));
             }
         }
     }
 
-    public ScaleTransform ZoomTransform => new ScaleTransform(ZoomLevel, ZoomLevel);
+    public double PanX
+    {
+        get => _panX;
+        set
+        {
+            if (Math.Abs(_panX - value) > 0.001)
+            {
+                _panX = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public double PanY
+    {
+        get => _panY;
+        set
+        {
+            if (Math.Abs(_panY - value) > 0.001)
+            {
+                _panY = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     public ICommand OpenImageCommand { get; }
     public ICommand ZoomInCommand { get; }

@@ -1,13 +1,81 @@
 using PicTool.ViewModels;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using WpfPoint = System.Windows.Point;
 
 namespace PicTool.Views;
 
 public partial class MainWindow : Window
 {
+    private MainViewModel ViewModel => (MainViewModel)DataContext;
+    private bool _isDragging = false;
+    private WpfPoint _lastMousePosition;
+
     public MainWindow()
     {
         InitializeComponent();
         DataContext = new MainViewModel();
+    }
+
+    private void PreviewBorder_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        var border = (Border)sender;
+        var mousePos = e.GetPosition(border);
+
+        // 计算缩放前的鼠标位置对应的Canvas坐标
+        var canvasPosBefore = new WpfPoint(
+            (mousePos.X - ViewModel.PanX) / ViewModel.ZoomLevel,
+            (mousePos.Y - ViewModel.PanY) / ViewModel.ZoomLevel
+        );
+
+        // 调整缩放级别
+        var zoomDelta = e.Delta > 0 ? 0.1 : -0.1;
+        var newZoom = ViewModel.ZoomLevel + zoomDelta;
+        newZoom = Math.Clamp(newZoom, 0.1, 3.0);
+
+        // 计算新的平移值，使鼠标位置保持不变
+        var newPanX = mousePos.X - canvasPosBefore.X * newZoom;
+        var newPanY = mousePos.Y - canvasPosBefore.Y * newZoom;
+
+        ViewModel.ZoomLevel = newZoom;
+        ViewModel.PanX = newPanX;
+        ViewModel.PanY = newPanY;
+
+        e.Handled = true;
+    }
+
+    private void PreviewBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        var border = (Border)sender;
+        _isDragging = true;
+        _lastMousePosition = e.GetPosition(border);
+        border.CaptureMouse();
+        border.Cursor = System.Windows.Input.Cursors.Hand;
+        e.Handled = true;
+    }
+
+    private void PreviewBorder_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!_isDragging) return;
+
+        var border = (Border)sender;
+        var currentPos = e.GetPosition(border);
+        var delta = currentPos - _lastMousePosition;
+
+        ViewModel.PanX += delta.X;
+        ViewModel.PanY += delta.Y;
+
+        _lastMousePosition = currentPos;
+        e.Handled = true;
+    }
+
+    private void PreviewBorder_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        var border = (Border)sender;
+        _isDragging = false;
+        border.ReleaseMouseCapture();
+        border.Cursor = System.Windows.Input.Cursors.Arrow;
+        e.Handled = true;
     }
 }
