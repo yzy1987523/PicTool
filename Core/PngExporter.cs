@@ -54,16 +54,136 @@ public class PngExporter
             width,
             height));
 
+        BitmapSource processedImage = cropped;
+
+        // 如果元素有裁剪标记，先检测实际边缘并裁剪
+        if (element.HasTrimmedBounds)
+        {
+            processedImage = TrimEdgePixels(processedImage, backgroundColor, colorTolerance);
+        }
+
         if (removeBackground)
         {
             // 获取元素在原图中的位置，用于判断背景连通性
-            var bitmapWithAlpha = RemoveConnectedBackground(cropped, backgroundColor, colorTolerance);
-            SavePng(bitmapWithAlpha, filePath);
+            processedImage = RemoveConnectedBackground(processedImage, backgroundColor, colorTolerance);
         }
-        else
+
+        SavePng(processedImage, filePath);
+    }
+
+    /// <summary>
+    /// 检测并裁剪掉边缘的杂色像素（从四边向内找到第一个非背景色像素）
+    /// </summary>
+    private BitmapSource TrimEdgePixels(BitmapSource source, MediaColor backgroundColor, int tolerance)
+    {
+        var width = source.PixelWidth;
+        var height = source.PixelHeight;
+        var stride = width * 4;
+        var pixels = new byte[height * stride];
+
+        source.CopyPixels(pixels, stride, 0);
+
+        // 检测实际内容边缘
+        int top = 0, bottom = height - 1, left = 0, right = width - 1;
+
+        // 从上向下扫描，找到第一个非背景色行
+        for (int y = 0; y < height; y++)
         {
-            SavePng(cropped, filePath);
+            if (!IsRowAllBackground(pixels, width, height, stride, y, backgroundColor, tolerance))
+            {
+                top = y;
+                break;
+            }
         }
+
+        // 从下向上扫描，找到第一个非背景色行
+        for (int y = height - 1; y >= 0; y--)
+        {
+            if (!IsRowAllBackground(pixels, width, height, stride, y, backgroundColor, tolerance))
+            {
+                bottom = y;
+                break;
+            }
+        }
+
+        // 从左向右扫描，找到第一个非背景色列
+        for (int x = 0; x < width; x++)
+        {
+            if (!IsColumnAllBackground(pixels, width, height, stride, x, backgroundColor, tolerance))
+            {
+                left = x;
+                break;
+            }
+        }
+
+        // 从右向左扫描，找到第一个非背景色列
+        for (int x = width - 1; x >= 0; x--)
+        {
+            if (!IsColumnAllBackground(pixels, width, height, stride, x, backgroundColor, tolerance))
+            {
+                right = x;
+                break;
+            }
+        }
+
+        // 确保边界有效（至少保留1像素）
+        if (right <= left) right = left;
+        if (bottom <= top) bottom = top;
+
+        // 从实际边缘向内去掉1像素
+        int trimLeft = Math.Min(left + 1, right);
+        int trimTop = Math.Min(top + 1, bottom);
+        int trimRight = Math.Max(right - 1, trimLeft);
+        int trimBottom = Math.Max(bottom - 1, trimTop);
+
+        int newWidth = trimRight - trimLeft + 1;
+        int newHeight = trimBottom - trimTop + 1;
+
+        // 如果裁剪后尺寸有效，执行裁剪
+        if (newWidth > 0 && newHeight > 0 && (newWidth < width || newHeight < height))
+        {
+            return new CroppedBitmap(source, new Int32Rect(trimLeft, trimTop, newWidth, newHeight));
+        }
+
+        return source;
+    }
+
+    private bool IsRowAllBackground(byte[] pixels, int width, int height, int stride, int row, MediaColor backgroundColor, int tolerance)
+    {
+        for (int x = 0; x < width; x++)
+        {
+            int index = row * stride + x * 4;
+            byte b = pixels[index];
+            byte g = pixels[index + 1];
+            byte r = pixels[index + 2];
+
+            if (Math.Abs(r - backgroundColor.R) > tolerance ||
+                Math.Abs(g - backgroundColor.G) > tolerance ||
+                Math.Abs(b - backgroundColor.B) > tolerance)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private bool IsColumnAllBackground(byte[] pixels, int width, int height, int stride, int col, MediaColor backgroundColor, int tolerance)
+    {
+        for (int y = 0; y < height; y++)
+        {
+            int index = y * stride + col * 4;
+            byte b = pixels[index];
+            byte g = pixels[index + 1];
+            byte r = pixels[index + 2];
+
+            if (Math.Abs(r - backgroundColor.R) > tolerance ||
+                Math.Abs(g - backgroundColor.G) > tolerance ||
+                Math.Abs(b - backgroundColor.B) > tolerance)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     /// <summary>
