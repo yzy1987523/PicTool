@@ -594,6 +594,9 @@ public class MainViewModel : INotifyPropertyChanged
 
     private void UpdatePreview()
     {
+        // 触发 HasSelectedElements 属性变更通知，确保 UI 更新可见性
+        OnPropertyChanged(nameof(HasSelectedElements));
+
         // 当选择元素改变时更新预览，显示所有选中元素的组合预览
         if (CurrentImage != null && DetectedElements.Any(e => e.IsSelected))
         {
