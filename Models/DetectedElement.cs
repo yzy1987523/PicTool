@@ -9,6 +9,8 @@ public class DetectedElement : INotifyPropertyChanged
     private string _name = string.Empty;
     private bool _isSelected = true;
     private Rect _bounds;
+    private Rect _originalBounds;
+    private bool _hasTrimmedBounds = false;
 
     public int Id { get; set; }
 
@@ -50,6 +52,38 @@ public class DetectedElement : INotifyPropertyChanged
             if (_bounds != value)
             {
                 _bounds = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// 原始边界（用于还原）
+    /// </summary>
+    public Rect OriginalBounds
+    {
+        get => _originalBounds;
+        set
+        {
+            if (_originalBounds != value)
+            {
+                _originalBounds = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// 是否已经裁剪过边界
+    /// </summary>
+    public bool HasTrimmedBounds
+    {
+        get => _hasTrimmedBounds;
+        set
+        {
+            if (_hasTrimmedBounds != value)
+            {
+                _hasTrimmedBounds = value;
                 OnPropertyChanged();
             }
         }

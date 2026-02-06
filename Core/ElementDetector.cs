@@ -41,12 +41,18 @@ public class ElementDetector
 
         var mergedElements = MergeNearbyComponents(components, distanceThreshold);
 
-        return mergedElements.Select((e, index) => new DetectedElement
+        return mergedElements.Select((e, index) =>
         {
-            Id = index + 1,
-            Name = $"element_{index + 1:000}",
-            Bounds = e.Bounds,
-            IsSelected = true
+            var element = new DetectedElement
+            {
+                Id = index + 1,
+                Name = $"element_{index + 1:000}",
+                Bounds = e.Bounds,
+                OriginalBounds = e.Bounds,
+                IsSelected = true,
+                HasTrimmedBounds = false
+            };
+            return element;
         }).ToList();
     }
 

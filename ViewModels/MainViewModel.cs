@@ -249,6 +249,8 @@ public class MainViewModel : INotifyPropertyChanged
     public ICommand BrowseOutputCommand { get; }
     public ICommand SelectAllCommand { get; }
     public ICommand SelectNoneCommand { get; }
+    public ICommand TrimBordersCommand { get; }
+    public ICommand RestoreBordersCommand { get; }
 
     public MainViewModel()
     {
@@ -267,6 +269,8 @@ public class MainViewModel : INotifyPropertyChanged
         BrowseOutputCommand = new RelayCommand(BrowseOutput);
         SelectAllCommand = new RelayCommand(() => SetAllSelection(true));
         SelectNoneCommand = new RelayCommand(() => SetAllSelection(false));
+        TrimBordersCommand = new RelayCommand(TrimBorders, () => DetectedElements.Any(e => e.IsSelected));
+        RestoreBordersCommand = new RelayCommand(RestoreBorders, () => DetectedElements.Any(e => e.IsSelected && e.HasTrimmedBounds));
 
         Options.PropertyChanged += async (s, e) =>
         {
@@ -633,6 +637,52 @@ public class MainViewModel : INotifyPropertyChanged
     {
         OnPropertyChanged(nameof(HasSelectedElements));
         UpdatePreview();
+    }
+
+    /// <summary>
+    /// 去掉选中元素的周围一圈像素（收缩边界）
+    /// </summary>
+    private void TrimBorders()
+    {
+        foreach (var element in DetectedElements.Where(e => e.IsSelected))
+        {
+            // 保存原始边界（如果还没有保存过）
+            if (!element.HasTrimmedBounds)
+            {
+                element.OriginalBounds = element.Bounds;
+            }
+
+            // 收缩边界 1 像素
+            var newBounds = new Rect(
+                element.Bounds.X + 1,
+                element.Bounds.Y + 1,
+                Math.Max(1, element.Bounds.Width - 2),
+                Math.Max(1, element.Bounds.Height - 2)
+            );
+
+            element.Bounds = newBounds;
+            element.HasTrimmedBounds = true;
+        }
+
+        StatusMessage = "已去掉选中元素的周围一圈像素";
+        UpdatePreview();
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>
+    /// 还原选中元素的原始边界
+    /// </summary>
+    private void RestoreBorders()
+    {
+        foreach (var element in DetectedElements.Where(e => e.IsSelected && e.HasTrimmedBounds))
+        {
+            element.Bounds = element.OriginalBounds;
+            element.HasTrimmedBounds = false;
+        }
+
+        StatusMessage = "已还原选中元素的原始边界";
+        UpdatePreview();
+        CommandManager.InvalidateRequerySuggested();
     }
 
     private void UpdateImageInfo()

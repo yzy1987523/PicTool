@@ -121,6 +121,18 @@
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 Padding="12,4"
                                 Margin="8,0,0,0" />
+                        <Button Content="A"
+                                Command="{Binding TrimBordersCommand}"
+                                ToolTip="去掉切图周围一圈像素"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="12,4"
+                                Margin="8,0,0,0" />
+                        <Button Content="B"
+                                Command="{Binding RestoreBordersCommand}"
+                                ToolTip="还原原始边界"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="12,4"
+                                Margin="4,0,0,0" />
                     </StackPanel>
 
                     <!-- 元素列表 -->
