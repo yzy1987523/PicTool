@@ -431,8 +431,28 @@ public class MainViewModel : INotifyPropertyChanged
 
     private void PickColor()
     {
-        // 简化实现：使用颜色对话框
-        // 实际项目中可以实现点击取色
+        if (CurrentImage == null) return;
+
+        var dialog = new System.Windows.Forms.ColorDialog
+        {
+            FullOpen = true,
+            SolidColorOnly = true
+        };
+
+        // 设置当前背景颜色
+        dialog.Color = System.Drawing.Color.FromArgb(
+            Options.BackgroundColor.R,
+            Options.BackgroundColor.G,
+            Options.BackgroundColor.B);
+
+        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        {
+            Options.BackgroundColor = MediaColor.FromRgb(
+                dialog.Color.R,
+                dialog.Color.G,
+                dialog.Color.B);
+            StatusMessage = $"背景颜色已设置为: R{dialog.Color.R} G{dialog.Color.G} B{dialog.Color.B}";
+        }
     }
 
     private void BrowseOutput()
@@ -494,14 +514,14 @@ public class MainViewModel : INotifyPropertyChanged
 
     private void UpdatePreview()
     {
-        // 当选择元素改变时更新预览
-        if (SelectedElement != null && CurrentImage != null)
+        // 当选择元素改变时更新预览，显示所有选中元素的组合预览
+        if (CurrentImage != null && DetectedElements.Any(e => e.IsSelected))
         {
             try
             {
-                var preview = _exporter.GeneratePreview(
+                var preview = _exporter.GenerateAllElementsPreview(
                     CurrentImage,
-                    SelectedElement,
+                    DetectedElements.ToList(),
                     Options.BackgroundColor,
                     Options.ColorTolerance,
                     RemoveBackground);
@@ -524,6 +544,7 @@ public class MainViewModel : INotifyPropertyChanged
         {
             element.IsSelected = selected;
         }
+        UpdatePreview();
     }
 
     private void UpdateImageInfo()

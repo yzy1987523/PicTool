@@ -56,7 +56,8 @@ public class PngExporter
 
         if (removeBackground)
         {
-            var bitmapWithAlpha = RemoveBackground(cropped, backgroundColor, colorTolerance);
+            // 获取元素在原图中的位置，用于判断背景连通性
+            var bitmapWithAlpha = RemoveConnectedBackground(cropped, backgroundColor, colorTolerance);
             SavePng(bitmapWithAlpha, filePath);
         }
         else
@@ -65,7 +66,10 @@ public class PngExporter
         }
     }
 
-    private BitmapSource RemoveBackground(BitmapSource source, MediaColor backgroundColor, int tolerance)
+    /// <summary>
+    /// 仅去除与边缘连通的背景色（使用洪水填充算法）
+    /// </summary>
+    private BitmapSource RemoveConnectedBackground(BitmapSource source, MediaColor backgroundColor, int tolerance)
     {
         var width = source.PixelWidth;
         var height = source.PixelHeight;
@@ -74,24 +78,72 @@ public class PngExporter
 
         source.CopyPixels(pixels, stride, 0);
 
+        // 创建访问标记数组
+        bool[,] visited = new bool[width, height];
+        bool[,] isBackground = new bool[width, height];
+
+        // 使用队列进行洪水填充，从边缘开始
+        var queue = new Queue<(int x, int y)>();
+
+        // 添加所有边缘像素到队列
+        for (int x = 0; x < width; x++)
+        {
+            queue.Enqueue((x, 0)); // 上边缘
+            queue.Enqueue((x, height - 1)); // 下边缘
+        }
+        for (int y = 1; y < height - 1; y++)
+        {
+            queue.Enqueue((0, y)); // 左边缘
+            queue.Enqueue((width - 1, y)); // 右边缘
+        }
+
+        // 洪水填充：标记所有与边缘连通的背景色像素
+        while (queue.Count > 0)
+        {
+            var (x, y) = queue.Dequeue();
+
+            if (x < 0 || x >= width || y < 0 || y >= height)
+                continue;
+
+            if (visited[x, y])
+                continue;
+
+            visited[x, y] = true;
+
+            int index = y * stride + x * 4;
+            byte b = pixels[index];
+            byte g = pixels[index + 1];
+            byte r = pixels[index + 2];
+
+            // 检查是否匹配背景色
+            if (Math.Abs(r - backgroundColor.R) <= tolerance &&
+                Math.Abs(g - backgroundColor.G) <= tolerance &&
+                Math.Abs(b - backgroundColor.B) <= tolerance)
+            {
+                isBackground[x, y] = true;
+
+                // 将相邻像素加入队列
+                queue.Enqueue((x - 1, y));
+                queue.Enqueue((x + 1, y));
+                queue.Enqueue((x, y - 1));
+                queue.Enqueue((x, y + 1));
+            }
+        }
+
+        // 应用透明度：仅将与边缘连通的背景设为透明
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
             {
                 int index = y * stride + x * 4;
-                byte b = pixels[index];
-                byte g = pixels[index + 1];
-                byte r = pixels[index + 2];
 
-                if (Math.Abs(r - backgroundColor.R) <= tolerance &&
-                    Math.Abs(g - backgroundColor.G) <= tolerance &&
-                    Math.Abs(b - backgroundColor.B) <= tolerance)
+                if (isBackground[x, y])
                 {
-                    pixels[index + 3] = 0;
+                    pixels[index + 3] = 0; // 透明
                 }
                 else
                 {
-                    pixels[index + 3] = 255;
+                    pixels[index + 3] = 255; // 不透明
                 }
             }
         }
@@ -149,11 +201,126 @@ public class PngExporter
 
         if (removeBackground)
         {
-            return RemoveBackground(cropped, backgroundColor, colorTolerance);
+            return RemoveConnectedBackground(cropped, backgroundColor, colorTolerance);
         }
         else
         {
             return cropped;
         }
+    }
+
+    /// <summary>
+    /// 生成所有选中元素的组合预览图
+    /// </summary>
+    public BitmapSource GenerateAllElementsPreview(
+        BitmapSource sourceImage,
+        List<DetectedElement> elements,
+        MediaColor backgroundColor,
+        int colorTolerance,
+        bool removeBackground)
+    {
+        var selectedElements = elements.Where(e => e.IsSelected).ToList();
+        if (selectedElements.Count == 0) return sourceImage;
+
+        if (selectedElements.Count == 1)
+        {
+            return GeneratePreview(sourceImage, selectedElements[0], backgroundColor, colorTolerance, removeBackground);
+        }
+
+        // 计算网格布局
+        int count = selectedElements.Count;
+        int cols = (int)Math.Ceiling(Math.Sqrt(count));
+        int rows = (int)Math.Ceiling((double)count / cols);
+
+        // 计算每个单元格的最大尺寸
+        int maxCellWidth = selectedElements.Max(e => (int)e.Bounds.Width);
+        int maxCellHeight = selectedElements.Max(e => (int)e.Bounds.Height);
+
+        // 添加间距
+        int padding = 10;
+        int canvasWidth = cols * (maxCellWidth + padding) + padding;
+        int canvasHeight = rows * (maxCellHeight + padding) + padding;
+
+        // 限制最大尺寸
+        int maxCanvasSize = 800;
+        double scale = 1.0;
+        if (canvasWidth > maxCanvasSize || canvasHeight > maxCanvasSize)
+        {
+            scale = Math.Min((double)maxCanvasSize / canvasWidth, (double)maxCanvasSize / canvasHeight);
+            canvasWidth = (int)(canvasWidth * scale);
+            canvasHeight = (int)(canvasHeight * scale);
+        }
+
+        // 创建画布
+        var stride = canvasWidth * 4;
+        var canvasPixels = new byte[canvasHeight * stride];
+
+        // 填充透明背景
+        for (int i = 3; i < canvasPixels.Length; i += 4)
+        {
+            canvasPixels[i] = 255; // Alpha
+        }
+
+        // 绘制每个元素
+        int index = 0;
+        for (int row = 0; row < rows; row++)
+        {
+            for (int col = 0; col < cols; col++)
+            {
+                if (index >= selectedElements.Count) break;
+
+                var element = selectedElements[index];
+                var preview = GeneratePreview(sourceImage, element, backgroundColor, colorTolerance, removeBackground);
+
+                int elemWidth = preview.PixelWidth;
+                int elemHeight = preview.PixelHeight;
+                int elemStride = elemWidth * 4;
+                var elemPixels = new byte[elemHeight * elemStride];
+                preview.CopyPixels(elemPixels, elemStride, 0);
+
+                // 计算位置（居中）
+                int destX = padding + col * (maxCellWidth + padding) + (maxCellWidth - elemWidth) / 2;
+                int destY = padding + row * (maxCellHeight + padding) + (maxCellHeight - elemHeight) / 2;
+
+                // 应用缩放
+                if (scale < 1.0)
+                {
+                    destX = (int)(destX * scale);
+                    destY = (int)(destY * scale);
+                    elemWidth = (int)(elemWidth * scale);
+                    elemHeight = (int)(elemHeight * scale);
+                }
+
+                // 复制像素到画布
+                for (int y = 0; y < elemHeight && destY + y < canvasHeight; y++)
+                {
+                    for (int x = 0; x < elemWidth && destX + x < canvasWidth; x++)
+                    {
+                        int srcIndex = y * elemStride + x * 4;
+                        int destIndex = (destY + y) * stride + (destX + x) * 4;
+
+                        if (destIndex + 3 < canvasPixels.Length)
+                        {
+                            canvasPixels[destIndex] = elemPixels[srcIndex];
+                            canvasPixels[destIndex + 1] = elemPixels[srcIndex + 1];
+                            canvasPixels[destIndex + 2] = elemPixels[srcIndex + 2];
+                            canvasPixels[destIndex + 3] = elemPixels[srcIndex + 3];
+                        }
+                    }
+                }
+
+                index++;
+            }
+        }
+
+        return BitmapSource.Create(
+            canvasWidth,
+            canvasHeight,
+            96,
+            96,
+            PixelFormats.Bgra32,
+            null,
+            canvasPixels,
+            stride);
     }
 }

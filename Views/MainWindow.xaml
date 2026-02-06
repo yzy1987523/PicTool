@@ -290,8 +290,8 @@
                                            Style="{StaticResource LabelStyle}"
                                            Margin="0,12,0,4" />
                                 <Slider Value="{Binding Options.MinElementSize}"
-                                        Minimum="5"
-                                        Maximum="100"
+                                        Minimum="0"
+                                        Maximum="200"
                                         Style="{StaticResource DarkSliderStyle}" />
                                 <TextBlock Text="{Binding Options.MinElementSize, StringFormat='{}{0}px'}"
                                            Style="{StaticResource ValueTextStyle}"
