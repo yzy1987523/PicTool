@@ -232,14 +232,38 @@ public class PngExporter
         int cols = (int)Math.Ceiling(Math.Sqrt(count));
         int rows = (int)Math.Ceiling((double)count / cols);
 
-        // 计算每个单元格的最大尺寸（使用原始尺寸）
-        int maxCellWidth = selectedElements.Max(e => (int)e.Bounds.Width);
-        int maxCellHeight = selectedElements.Max(e => (int)e.Bounds.Height);
-
         // 添加间距
         int padding = 10;
-        int canvasWidth = cols * (maxCellWidth + padding) + padding;
-        int canvasHeight = rows * (maxCellHeight + padding) + padding;
+
+        // 计算画布总尺寸（基于实际元素尺寸）
+        int canvasWidth = 0;
+        int canvasHeight = 0;
+
+        // 计算每列的最大宽度和每行的最大高度
+        var colWidths = new int[cols];
+        var rowHeights = new int[rows];
+
+        int index = 0;
+        for (int row = 0; row < rows; row++)
+        {
+            for (int col = 0; col < cols; col++)
+            {
+                if (index >= selectedElements.Count) break;
+
+                var element = selectedElements[index];
+                int elemWidth = (int)element.Bounds.Width;
+                int elemHeight = (int)element.Bounds.Height;
+
+                colWidths[col] = Math.Max(colWidths[col], elemWidth);
+                rowHeights[row] = Math.Max(rowHeights[row], elemHeight);
+
+                index++;
+            }
+        }
+
+        // 计算总画布尺寸
+        canvasWidth = colWidths.Sum() + (cols + 1) * padding;
+        canvasHeight = rowHeights.Sum() + (rows + 1) * padding;
 
         // 限制最大尺寸
         int maxCanvasSize = 800;
@@ -265,9 +289,16 @@ public class PngExporter
         }
 
         // 绘制每个元素
-        int index = 0;
+        index = 0;
         for (int row = 0; row < rows; row++)
         {
+            // 计算当前行的Y位置
+            int destY = padding;
+            for (int r = 0; r < row; r++)
+            {
+                destY += rowHeights[r] + padding;
+            }
+
             for (int col = 0; col < cols; col++)
             {
                 if (index >= selectedElements.Count) break;
@@ -281,11 +312,16 @@ public class PngExporter
                 var elemPixels = new byte[elemHeight * elemStride];
                 preview.CopyPixels(elemPixels, elemStride, 0);
 
-                // 计算位置（在网格单元格中居中）
-                int cellX = padding + col * (maxCellWidth + padding);
-                int cellY = padding + row * (maxCellHeight + padding);
-                int destX = cellX + (maxCellWidth - elemWidth) / 2;
-                int destY = cellY + (maxCellHeight - elemHeight) / 2;
+                // 计算当前列的X位置
+                int destX = padding;
+                for (int c = 0; c < col; c++)
+                {
+                    destX += colWidths[c] + padding;
+                }
+
+                // 在单元格中居中
+                destX += (colWidths[col] - elemWidth) / 2;
+                destY += (rowHeights[row] - elemHeight) / 2;
 
                 // 应用整体缩放
                 if (scale < 1.0)
