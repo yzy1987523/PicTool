@@ -1,0 +1,160 @@
+<Window x:Class="PicTool.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="图集切分工具" Height="700" Width="1100"
+        WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ToolBar Grid.Row="0" Height="40">
+            <Button Content="打开图片" Command="{Binding OpenImageCommand}" Margin="5,2"/>
+            <Separator/>
+            <Button Content="自动检测背景" Command="{Binding AutoDetectBackgroundCommand}" Margin="5,2"/>
+            <Separator/>
+            <Button Content="重新检测" Command="{Binding RedetectCommand}" Margin="5,2"/>
+            <Separator/>
+            <Button Content="导出选中" Command="{Binding ExportCommand}" Margin="5,2"/>
+            <Separator/>
+            <Button Content="批量处理" Command="{Binding BatchProcessCommand}" Margin="5,2"/>
+        </ToolBar>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="320"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="#333" Margin="5">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                    <Grid>
+                        <Image Source="{Binding CurrentImage}" Stretch="None"/>
+                        <ItemsControl ItemsSource="{Binding DetectedElements}" IsHitTestVisible="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <Canvas Width="{Binding ImageWidth}" Height="{Binding ImageHeight}"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemContainerStyle>
+                                <Style TargetType="ContentPresenter">
+                                    <Setter Property="Canvas.Left" Value="{Binding Bounds.X}"/>
+                                    <Setter Property="Canvas.Top" Value="{Binding Bounds.Y}"/>
+                                </Style>
+                            </ItemsControl.ItemContainerStyle>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Width="{Binding Bounds.Width}" Height="{Binding Bounds.Height}"
+                                            BorderThickness="2" BorderBrush="{Binding IsSelected, Converter={StaticResource BoolToColorConverter}}">
+                                        <TextBlock Text="{Binding Id}" Foreground="Red" FontSize="12" FontWeight="Bold"
+                                                   Background="White" Padding="2,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </ScrollViewer>
+            </Border>
+
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="10">
+                    <GroupBox Header="背景设置">
+                        <StackPanel Margin="5">
+                            <TextBlock Text="背景颜色:" Margin="0,5"/>
+                            <Border Background="{Binding Options.BackgroundColor, Converter={StaticResource ColorToBrushConverter}}"
+                                    Width="60" Height="30" BorderBrush="Gray" BorderThickness="1" HorizontalAlignment="Left">
+                                <Border.InputBindings>
+                                    <MouseBinding Gesture="LeftClick" Command="{Binding PickColorCommand}"/>
+                                </Border.InputBindings>
+                            </Border>
+                            <TextBlock Text="点击色块选择颜色" Foreground="Gray" FontSize="10" Margin="0,2"/>
+
+                            <TextBlock Text="颜色容差:" Margin="0,10,0,5"/>
+                            <Slider Value="{Binding Options.ColorTolerance}" Minimum="0" Maximum="100" TickFrequency="1"/>
+                            <TextBlock Text="{Binding Options.ColorTolerance, StringFormat='{}{0}'}" HorizontalAlignment="Right"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="检测参数" Margin="0,10,0,0">
+                        <StackPanel Margin="5">
+                            <TextBlock Text="距离阈值:" Margin="0,5"/>
+                            <Slider Value="{Binding Options.DistanceThreshold}" Minimum="0" Maximum="50" TickFrequency="1"/>
+                            <TextBlock Text="{Binding Options.DistanceThreshold, StringFormat='{}{0} 像素'}" HorizontalAlignment="Right"/>
+                            <TextBlock Text="用于合并相邻元素（如文字）" Foreground="Gray" FontSize="10"/>
+
+                            <TextBlock Text="最小尺寸:" Margin="0,10,0,5"/>
+                            <Slider Value="{Binding Options.MinElementSize}" Minimum="5" Maximum="100" TickFrequency="1"/>
+                            <TextBlock Text="{Binding Options.MinElementSize, StringFormat='{}{0} 像素'}" HorizontalAlignment="Right"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="命名设置" Margin="0,10,0,0">
+                        <StackPanel Margin="5">
+                            <TextBlock Text="命名模板:" Margin="0,5"/>
+                            <TextBox Text="{Binding Options.NamingPattern}" Margin="0,2"/>
+                            <TextBlock Text="可用变量: {index}, {index:000}, {name}" Foreground="Gray" FontSize="10"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="导出设置" Margin="0,10,0,0">
+                        <StackPanel Margin="5">
+                            <TextBlock Text="输出目录:" Margin="0,5"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Text="{Binding OutputDirectory}" IsReadOnly="True"/>
+                                <Button Grid.Column="1" Content="浏览..." Command="{Binding BrowseOutputCommand}" Margin="5,0,0,0"/>
+                            </Grid>
+                            <CheckBox Content="去除背景（导出透明PNG）" IsChecked="{Binding RemoveBackground}" Margin="0,10"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="检测到的元素" Margin="0,10,0,0">
+                        <StackPanel Margin="5">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                                <Button Content="全选" Command="{Binding SelectAllCommand}" Margin="0,0,5,0"/>
+                                <Button Content="全不选" Command="{Binding SelectNoneCommand}" Margin="0,0,5,0"/>
+                                <TextBlock Text="{Binding DetectedElements.Count, StringFormat='共 {0} 个'}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <ListBox ItemsSource="{Binding DetectedElements}" Height="200"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="30"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="80"/>
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Id}" Margin="5,0" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="2" Text="{Binding Name}" Margin="5,0"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding Bounds, StringFormat='{}{0:F0}'}" FontSize="10" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <StatusBar Grid.Row="2">
+            <StatusBarItem>
+                <TextBlock Text="{Binding StatusMessage}"/>
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <TextBlock Text="{Binding ImageInfo}"/>
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>

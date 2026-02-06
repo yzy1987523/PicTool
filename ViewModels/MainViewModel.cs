@@ -1,0 +1,391 @@
+using PicTool.Core;
+using PicTool.Models;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Input;
+using MediaColor = System.Windows.Media.Color;
+using System.Windows.Media.Imaging;
+
+namespace PicTool.ViewModels;
+
+public class MainViewModel : INotifyPropertyChanged
+{
+    private readonly ElementDetector _detector = new();
+    private readonly PngExporter _exporter = new();
+
+    private BitmapSource? _currentImage;
+    private string _outputDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "PicTool_Export");
+    private string _statusMessage = "就绪";
+    private string _imageInfo = "";
+    private bool _removeBackground = true;
+
+    public ObservableCollection<DetectedElement> DetectedElements { get; } = new();
+
+    public ProcessingOptions Options { get; } = new();
+
+    public BitmapSource? CurrentImage
+    {
+        get => _currentImage;
+        private set
+        {
+            if (_currentImage != value)
+            {
+                _currentImage = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(ImageWidth));
+                OnPropertyChanged(nameof(ImageHeight));
+                UpdateImageInfo();
+            }
+        }
+    }
+
+    public int ImageWidth => CurrentImage?.PixelWidth ?? 0;
+    public int ImageHeight => CurrentImage?.PixelHeight ?? 0;
+
+    public string OutputDirectory
+    {
+        get => _outputDirectory;
+        set
+        {
+            if (_outputDirectory != value)
+            {
+                _outputDirectory = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string StatusMessage
+    {
+        get => _statusMessage;
+        set
+        {
+            if (_statusMessage != value)
+            {
+                _statusMessage = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string ImageInfo
+    {
+        get => _imageInfo;
+        set
+        {
+            if (_imageInfo != value)
+            {
+                _imageInfo = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool RemoveBackground
+    {
+        get => _removeBackground;
+        set
+        {
+            if (_removeBackground != value)
+            {
+                _removeBackground = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public ICommand OpenImageCommand { get; }
+    public ICommand AutoDetectBackgroundCommand { get; }
+    public ICommand RedetectCommand { get; }
+    public ICommand ExportCommand { get; }
+    public ICommand BatchProcessCommand { get; }
+    public ICommand PickColorCommand { get; }
+    public ICommand BrowseOutputCommand { get; }
+    public ICommand SelectAllCommand { get; }
+    public ICommand SelectNoneCommand { get; }
+
+    public MainViewModel()
+    {
+        OpenImageCommand = new RelayCommand(OpenImage);
+        AutoDetectBackgroundCommand = new RelayCommand(AutoDetectBackground);
+        RedetectCommand = new RelayCommand(Redetect, () => CurrentImage != null);
+        ExportCommand = new RelayCommand(Export, () => CurrentImage != null && DetectedElements.Any(e => e.IsSelected));
+        BatchProcessCommand = new RelayCommand(BatchProcess);
+        PickColorCommand = new RelayCommand(PickColor, () => CurrentImage != null);
+        BrowseOutputCommand = new RelayCommand(BrowseOutput);
+        SelectAllCommand = new RelayCommand(() => SetAllSelection(true));
+        SelectNoneCommand = new RelayCommand(() => SetAllSelection(false));
+
+        Options.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName is nameof(ProcessingOptions.ColorTolerance)
+                or nameof(ProcessingOptions.DistanceThreshold)
+                or nameof(ProcessingOptions.MinElementSize))
+            {
+                if (CurrentImage != null)
+                {
+                    Redetect();
+                }
+            }
+        };
+    }
+
+    private void OpenImage()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.gif|所有文件|*.*",
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            try
+            {
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.UriSource = new Uri(dialog.FileName);
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.EndInit();
+                bitmap.Freeze();
+
+                CurrentImage = bitmap;
+                AutoDetectBackground();
+                Redetect();
+                StatusMessage = $"已加载: {Path.GetFileName(dialog.FileName)}";
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"加载图片失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+    }
+
+    private void AutoDetectBackground()
+    {
+        if (CurrentImage == null) return;
+
+        try
+        {
+            var width = CurrentImage.PixelWidth;
+            var height = CurrentImage.PixelHeight;
+            var pixels = new byte[width * height * 4];
+            CurrentImage.CopyPixels(pixels, width * 4, 0);
+
+            var cornerColors = new List<MediaColor>
+            {
+                GetPixelColor(pixels, 0, 0, width),
+                GetPixelColor(pixels, width - 1, 0, width),
+                GetPixelColor(pixels, 0, height - 1, width),
+                GetPixelColor(pixels, width - 1, height - 1, width)
+            };
+
+            var backgroundColor = cornerColors
+                .GroupBy(c => new { c.R, c.G, c.B })
+                .OrderByDescending(g => g.Count())
+                .First()
+                .First();
+
+            Options.BackgroundColor = backgroundColor;
+            StatusMessage = $"自动检测到背景颜色: R{backgroundColor.R} G{backgroundColor.G} B{backgroundColor.B}";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"背景检测失败: {ex.Message}";
+        }
+    }
+
+    private MediaColor GetPixelColor(byte[] pixels, int x, int y, int width)
+    {
+        int index = (y * width + x) * 4;
+        return MediaColor.FromRgb(pixels[index + 2], pixels[index + 1], pixels[index]);
+    }
+
+    private void Redetect()
+    {
+        if (CurrentImage == null) return;
+
+        try
+        {
+            StatusMessage = "正在检测元素...";
+            var elements = _detector.DetectElements(
+                CurrentImage,
+                Options.BackgroundColor,
+                Options.ColorTolerance,
+                Options.DistanceThreshold,
+                Options.MinElementSize);
+
+            DetectedElements.Clear();
+            foreach (var element in elements)
+            {
+                DetectedElements.Add(element);
+            }
+
+            StatusMessage = $"检测到 {elements.Count} 个元素";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"检测失败: {ex.Message}";
+        }
+    }
+
+    private void Export()
+    {
+        if (CurrentImage == null) return;
+
+        try
+        {
+            if (!Directory.Exists(OutputDirectory))
+            {
+                Directory.CreateDirectory(OutputDirectory);
+            }
+
+            var selectedElements = DetectedElements.Where(e => e.IsSelected).ToList();
+            _exporter.ExportElements(
+                CurrentImage,
+                selectedElements,
+                OutputDirectory,
+                Options.NamingPattern,
+                Options.BackgroundColor,
+                Options.ColorTolerance,
+                RemoveBackground);
+
+            StatusMessage = $"已导出 {selectedElements.Count} 个元素到 {OutputDirectory}";
+            System.Windows.MessageBox.Show($"成功导出 {selectedElements.Count} 个元素!", "导出完成", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"导出失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void BatchProcess()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.gif",
+            Multiselect = true
+        };
+
+        if (dialog.ShowDialog() != true) return;
+
+        if (!Directory.Exists(OutputDirectory))
+        {
+            Directory.CreateDirectory(OutputDirectory);
+        }
+
+        int totalExported = 0;
+        foreach (var filePath in dialog.FileNames)
+        {
+            try
+            {
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.UriSource = new Uri(filePath);
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.EndInit();
+                bitmap.Freeze();
+
+                var elements = _detector.DetectElements(
+                    bitmap,
+                    Options.BackgroundColor,
+                    Options.ColorTolerance,
+                    Options.DistanceThreshold,
+                    Options.MinElementSize);
+
+                var subFolder = Path.Combine(OutputDirectory, Path.GetFileNameWithoutExtension(filePath));
+                _exporter.ExportElements(
+                    bitmap,
+                    elements,
+                    subFolder,
+                    Options.NamingPattern,
+                    Options.BackgroundColor,
+                    Options.ColorTolerance,
+                    RemoveBackground);
+
+                totalExported += elements.Count;
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"处理 {Path.GetFileName(filePath)} 失败: {ex.Message}";
+            }
+        }
+
+        StatusMessage = $"批量处理完成，共导出 {totalExported} 个元素";
+        System.Windows.MessageBox.Show($"批量处理完成!\n共处理 {dialog.FileNames.Length} 个文件\n导出 {totalExported} 个元素", "完成", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void PickColor()
+    {
+        // 简化实现：使用颜色对话框
+        // 实际项目中可以实现点击取色
+    }
+
+    private void BrowseOutput()
+    {
+        var dialog = new System.Windows.Forms.FolderBrowserDialog
+        {
+            Description = "选择输出目录",
+            SelectedPath = OutputDirectory
+        };
+
+        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        {
+            OutputDirectory = dialog.SelectedPath;
+        }
+    }
+
+    private void SetAllSelection(bool selected)
+    {
+        foreach (var element in DetectedElements)
+        {
+            element.IsSelected = selected;
+        }
+    }
+
+    private void UpdateImageInfo()
+    {
+        if (CurrentImage == null)
+        {
+            ImageInfo = "";
+            return;
+        }
+
+        ImageInfo = $"{CurrentImage.PixelWidth} x {CurrentImage.PixelHeight}";
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+}
+
+public class RelayCommand : ICommand
+{
+    private readonly Action _execute;
+    private readonly Func<bool>? _canExecute;
+
+    public RelayCommand(Action execute, Func<bool>? canExecute = null)
+    {
+        _execute = execute ?? throw new ArgumentNullException(nameof(execute));
+        _canExecute = canExecute;
+    }
+
+    public event EventHandler? CanExecuteChanged
+    {
+        add { CommandManager.RequerySuggested += value; }
+        remove { CommandManager.RequerySuggested -= value; }
+    }
+
+    public bool CanExecute(object? parameter) => _canExecute?.Invoke() ?? true;
+
+    public void Execute(object? parameter) => _execute();
+}
