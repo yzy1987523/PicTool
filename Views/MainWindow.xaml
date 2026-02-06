@@ -164,8 +164,55 @@
                 </Grid>
             </Border>
 
-            <!-- 中间左侧：图片预览 -->
+            <!-- 中间左侧：导出预览 -->
             <Border Grid.Column="1" Style="{StaticResource PreviewAreaStyle}" Margin="0,0,4,0">
+                <Grid>
+                    <!-- 标题 -->
+                    <TextBlock Text="👁️ 导出预览"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Top"
+                               Margin="12"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Panel.ZIndex="1" />
+
+                    <!-- 空状态提示 -->
+                    <TextBlock Text="勾选元素查看预览"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               FontSize="16"
+                               Visibility="{Binding HasSelectedElements, Converter={StaticResource InverseBoolConverter}}" />
+
+                    <!-- 导出预览画布 -->
+                    <Border x:Name="ExportPreviewBorder"
+                            Background="#222"
+                            ClipToBounds="True"
+                            Margin="12,40,12,12"
+                            Visibility="{Binding HasSelectedElements, Converter={StaticResource BoolToVisibilityConverter}}"
+                            MouseWheel="ExportPreviewBorder_MouseWheel"
+                            MouseLeftButtonDown="ExportPreviewBorder_MouseLeftButtonDown"
+                            MouseMove="ExportPreviewBorder_MouseMove"
+                            MouseLeftButtonUp="ExportPreviewBorder_MouseLeftButtonUp">
+                        <Canvas x:Name="ExportPreviewCanvas">
+                            <Canvas.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform ScaleX="{Binding ExportZoomLevel}"
+                                                    ScaleY="{Binding ExportZoomLevel}" />
+                                    <TranslateTransform X="{Binding ExportPanX}"
+                                                        Y="{Binding ExportPanY}" />
+                                </TransformGroup>
+                            </Canvas.RenderTransform>
+
+                            <Image Source="{Binding PreviewImage}" Stretch="None" />
+                        </Canvas>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 中间右侧：图片预览 -->
+            <Border Grid.Column="2" Style="{StaticResource PreviewAreaStyle}" Margin="4,0,0,0">
                 <Grid>
                     <!-- 标题 -->
                     <TextBlock Text="📷 图片预览"
@@ -238,53 +285,6 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </Canvas>
-                    </Border>
-                </Grid>
-            </Border>
-
-            <!-- 中间右侧：导出预览 -->
-            <Border Grid.Column="2" Style="{StaticResource PreviewAreaStyle}" Margin="4,0,0,0">
-                <Grid>
-                    <!-- 标题 -->
-                    <TextBlock Text="👁️ 导出预览"
-                               HorizontalAlignment="Left"
-                               VerticalAlignment="Top"
-                               Margin="12"
-                               FontSize="14"
-                               FontWeight="SemiBold"
-                               Foreground="{StaticResource TextPrimaryBrush}"
-                               Panel.ZIndex="1" />
-
-                    <!-- 空状态提示 -->
-                    <TextBlock Text="勾选元素查看预览"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               FontSize="16"
-                               Visibility="{Binding HasSelectedElements, Converter={StaticResource InverseBoolConverter}}" />
-
-                    <!-- 导出预览画布 -->
-                    <Border x:Name="ExportPreviewBorder"
-                            Background="#222"
-                            ClipToBounds="True"
-                            Margin="12,40,12,12"
-                            Visibility="{Binding HasSelectedElements, Converter={StaticResource BoolToVisibilityConverter}}"
-                            MouseWheel="ExportPreviewBorder_MouseWheel"
-                            MouseLeftButtonDown="ExportPreviewBorder_MouseLeftButtonDown"
-                            MouseMove="ExportPreviewBorder_MouseMove"
-                            MouseLeftButtonUp="ExportPreviewBorder_MouseLeftButtonUp">
-                        <Canvas x:Name="ExportPreviewCanvas">
-                            <Canvas.RenderTransform>
-                                <TransformGroup>
-                                    <ScaleTransform ScaleX="{Binding ExportZoomLevel}"
-                                                    ScaleY="{Binding ExportZoomLevel}" />
-                                    <TranslateTransform X="{Binding ExportPanX}"
-                                                        Y="{Binding ExportPanY}" />
-                                </TransformGroup>
-                            </Canvas.RenderTransform>
-
-                            <Image Source="{Binding PreviewImage}" Stretch="None" />
                         </Canvas>
                     </Border>
                 </Grid>

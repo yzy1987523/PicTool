@@ -353,68 +353,48 @@ public class PngExporter
     }
 
     /// <summary>
-    /// 将源图像缩放到目标位置
+    /// 将源图像绘制到目标位置（支持缩放）
     /// </summary>
     private void DrawScaledImage(
         byte[] destPixels, int destStride, int destWidth, int destHeight,
         byte[] srcPixels, int srcStride, int srcWidth, int srcHeight,
         int destX, int destY)
     {
-        // 如果尺寸相同，直接复制
-        if (srcWidth == srcPixels.Length / srcStride / 4 && srcHeight == srcPixels.Length / srcStride)
+        // 计算原始图像尺寸（从像素数组）
+        int originalSrcHeight = srcPixels.Length / srcStride;
+        int originalSrcWidth = srcStride / 4;
+
+        // 计算缩放比例
+        double scaleX = (double)originalSrcWidth / srcWidth;
+        double scaleY = (double)originalSrcHeight / srcHeight;
+
+        // 绘制到目标位置
+        for (int y = 0; y < srcHeight; y++)
         {
-            // 原始尺寸，直接复制
-            for (int y = 0; y < srcHeight && destY + y < destHeight; y++)
+            int finalDestY = destY + y;
+            if (finalDestY < 0 || finalDestY >= destHeight) continue;
+
+            for (int x = 0; x < srcWidth; x++)
             {
-                for (int x = 0; x < srcWidth && destX + x < destWidth; x++)
+                int finalDestX = destX + x;
+                if (finalDestX < 0 || finalDestX >= destWidth) continue;
+
+                // 计算源像素位置（最近邻采样）
+                int srcPixelX = Math.Min((int)(x * scaleX), originalSrcWidth - 1);
+                int srcPixelY = Math.Min((int)(y * scaleY), originalSrcHeight - 1);
+
+                int srcIndex = srcPixelY * srcStride + srcPixelX * 4;
+                int destIndex = finalDestY * destStride + finalDestX * 4;
+
+                if (srcIndex + 3 < srcPixels.Length && destIndex + 3 < destPixels.Length)
                 {
-                    if (destX + x < 0 || destY + y < 0) continue;
-
-                    int srcIndex = y * srcStride + x * 4;
-                    int destIndex = (destY + y) * destStride + (destX + x) * 4;
-
-                    if (destIndex + 3 < destPixels.Length)
+                    byte srcAlpha = srcPixels[srcIndex + 3];
+                    if (srcAlpha > 0)
                     {
-                        // Alpha 混合
-                        byte srcAlpha = srcPixels[srcIndex + 3];
-                        if (srcAlpha > 0)
-                        {
-                            destPixels[destIndex] = srcPixels[srcIndex];
-                            destPixels[destIndex + 1] = srcPixels[srcIndex + 1];
-                            destPixels[destIndex + 2] = srcPixels[srcIndex + 2];
-                            destPixels[destIndex + 3] = srcPixels[srcIndex + 3];
-                        }
-                    }
-                }
-            }
-        }
-        else
-        {
-            // 需要缩放，使用简单的最近邻采样
-            double scaleX = (double)(srcPixels.Length / srcStride / 4) / srcWidth;
-            double scaleY = (double)(srcPixels.Length / srcStride) / srcHeight;
-
-            for (int y = 0; y < srcHeight && destY + y < destHeight; y++)
-            {
-                for (int x = 0; x < srcWidth && destX + x < destWidth; x++)
-                {
-                    if (destX + x < 0 || destY + y < 0) continue;
-
-                    int srcPixelX = (int)(x * scaleX);
-                    int srcPixelY = (int)(y * scaleY);
-                    int srcIndex = srcPixelY * srcStride + srcPixelX * 4;
-                    int destIndex = (destY + y) * destStride + (destX + x) * 4;
-
-                    if (srcIndex + 3 < srcPixels.Length && destIndex + 3 < destPixels.Length)
-                    {
-                        byte srcAlpha = srcPixels[srcIndex + 3];
-                        if (srcAlpha > 0)
-                        {
-                            destPixels[destIndex] = srcPixels[srcIndex];
-                            destPixels[destIndex + 1] = srcPixels[srcIndex + 1];
-                            destPixels[destIndex + 2] = srcPixels[srcIndex + 2];
-                            destPixels[destIndex + 3] = srcPixels[srcIndex + 3];
-                        }
+                        destPixels[destIndex] = srcPixels[srcIndex];
+                        destPixels[destIndex + 1] = srcPixels[srcIndex + 1];
+                        destPixels[destIndex + 2] = srcPixels[srcIndex + 2];
+                        destPixels[destIndex + 3] = srcPixels[srcIndex + 3];
                     }
                 }
             }
