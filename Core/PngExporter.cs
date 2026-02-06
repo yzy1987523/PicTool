@@ -72,7 +72,7 @@ public class PngExporter
     }
 
     /// <summary>
-    /// 检测并裁剪掉边缘的杂色像素（从四边向内找到第一个非背景色像素）
+    /// 沿不规则形状边缘去掉1像素（将边缘像素设为透明）
     /// </summary>
     private BitmapSource TrimEdgePixels(BitmapSource source, MediaColor backgroundColor, int tolerance)
     {
@@ -83,107 +83,66 @@ public class PngExporter
 
         source.CopyPixels(pixels, stride, 0);
 
-        // 检测实际内容边缘
-        int top = 0, bottom = height - 1, left = 0, right = width - 1;
-
-        // 从上向下扫描，找到第一个非背景色行
+        // 创建标记数组，标记哪些像素是背景色
+        bool[,] isBackground = new bool[width, height];
         for (int y = 0; y < height; y++)
         {
-            if (!IsRowAllBackground(pixels, width, height, stride, y, backgroundColor, tolerance))
+            for (int x = 0; x < width; x++)
             {
-                top = y;
-                break;
+                int index = y * stride + x * 4;
+                byte b = pixels[index];
+                byte g = pixels[index + 1];
+                byte r = pixels[index + 2];
+
+                isBackground[x, y] = Math.Abs(r - backgroundColor.R) <= tolerance &&
+                                     Math.Abs(g - backgroundColor.G) <= tolerance &&
+                                     Math.Abs(b - backgroundColor.B) <= tolerance;
             }
         }
 
-        // 从下向上扫描，找到第一个非背景色行
-        for (int y = height - 1; y >= 0; y--)
-        {
-            if (!IsRowAllBackground(pixels, width, height, stride, y, backgroundColor, tolerance))
-            {
-                bottom = y;
-                break;
-            }
-        }
+        // 创建新像素数组，沿边缘去掉1像素
+        var newPixels = new byte[height * stride];
+        Array.Copy(pixels, newPixels, pixels.Length);
 
-        // 从左向右扫描，找到第一个非背景色列
-        for (int x = 0; x < width; x++)
-        {
-            if (!IsColumnAllBackground(pixels, width, height, stride, x, backgroundColor, tolerance))
-            {
-                left = x;
-                break;
-            }
-        }
-
-        // 从右向左扫描，找到第一个非背景色列
-        for (int x = width - 1; x >= 0; x--)
-        {
-            if (!IsColumnAllBackground(pixels, width, height, stride, x, backgroundColor, tolerance))
-            {
-                right = x;
-                break;
-            }
-        }
-
-        // 确保边界有效（至少保留1像素）
-        if (right <= left) right = left;
-        if (bottom <= top) bottom = top;
-
-        // 从实际边缘向内去掉1像素
-        int trimLeft = Math.Min(left + 1, right);
-        int trimTop = Math.Min(top + 1, bottom);
-        int trimRight = Math.Max(right - 1, trimLeft);
-        int trimBottom = Math.Max(bottom - 1, trimTop);
-
-        int newWidth = trimRight - trimLeft + 1;
-        int newHeight = trimBottom - trimTop + 1;
-
-        // 如果裁剪后尺寸有效，执行裁剪
-        if (newWidth > 0 && newHeight > 0 && (newWidth < width || newHeight < height))
-        {
-            return new CroppedBitmap(source, new Int32Rect(trimLeft, trimTop, newWidth, newHeight));
-        }
-
-        return source;
-    }
-
-    private bool IsRowAllBackground(byte[] pixels, int width, int height, int stride, int row, MediaColor backgroundColor, int tolerance)
-    {
-        for (int x = 0; x < width; x++)
-        {
-            int index = row * stride + x * 4;
-            byte b = pixels[index];
-            byte g = pixels[index + 1];
-            byte r = pixels[index + 2];
-
-            if (Math.Abs(r - backgroundColor.R) > tolerance ||
-                Math.Abs(g - backgroundColor.G) > tolerance ||
-                Math.Abs(b - backgroundColor.B) > tolerance)
-            {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private bool IsColumnAllBackground(byte[] pixels, int width, int height, int stride, int col, MediaColor backgroundColor, int tolerance)
-    {
         for (int y = 0; y < height; y++)
         {
-            int index = y * stride + col * 4;
-            byte b = pixels[index];
-            byte g = pixels[index + 1];
-            byte r = pixels[index + 2];
-
-            if (Math.Abs(r - backgroundColor.R) > tolerance ||
-                Math.Abs(g - backgroundColor.G) > tolerance ||
-                Math.Abs(b - backgroundColor.B) > tolerance)
+            for (int x = 0; x < width; x++)
             {
-                return false;
+                int index = y * stride + x * 4;
+
+                // 如果当前像素不是背景色
+                if (!isBackground[x, y])
+                {
+                    // 检查四周是否有背景色像素（即是否在边缘）
+                    bool isEdge = false;
+
+                    // 检查上
+                    if (y > 0 && isBackground[x, y - 1]) isEdge = true;
+                    // 检查下
+                    if (y < height - 1 && isBackground[x, y + 1]) isEdge = true;
+                    // 检查左
+                    if (x > 0 && isBackground[x - 1, y]) isEdge = true;
+                    // 检查右
+                    if (x < width - 1 && isBackground[x + 1, y]) isEdge = true;
+
+                    // 如果在边缘，设为透明（去掉这1像素）
+                    if (isEdge)
+                    {
+                        newPixels[index + 3] = 0; // Alpha = 0 (透明)
+                    }
+                }
             }
         }
-        return true;
+
+        return BitmapSource.Create(
+            width,
+            height,
+            source.DpiX,
+            source.DpiY,
+            PixelFormats.Bgra32,
+            null,
+            newPixels,
+            stride);
     }
 
     /// <summary>
