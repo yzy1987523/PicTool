@@ -13,6 +13,7 @@
             <local:ColorToBrushConverter x:Key="ColorToBrushConverter"/>
             <local:NullToBoolConverter x:Key="NullToBoolConverter"/>
             <local:InverseNullToBoolConverter x:Key="InverseNullToBoolConverter"/>
+            <local:InverseBoolConverter x:Key="InverseBoolConverter"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -190,6 +190,8 @@ public class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    public bool HasSelectedElements => DetectedElements.Any(e => e.IsSelected);
+
     public ICommand OpenImageCommand { get; }
     public ICommand PreviewExportCommand { get; }
     public ICommand ZoomInCommand { get; }
@@ -582,6 +584,7 @@ public class MainViewModel : INotifyPropertyChanged
 
     private void OnElementSelectionChanged(object? sender, EventArgs e)
     {
+        OnPropertyChanged(nameof(HasSelectedElements));
         UpdatePreview();
     }
 

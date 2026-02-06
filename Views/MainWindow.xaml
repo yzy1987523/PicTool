@@ -82,18 +82,20 @@
         <!-- ========== 主内容区 (三栏布局) ========== -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="320" />
+                <ColumnDefinition Width="280" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="200" />
+                <ColumnDefinition Width="240" />
             </Grid.ColumnDefinitions>
 
-            <!-- 左侧面板：元素列表 -->
+            <!-- 左侧面板：元素列表 + 导出预览 -->
             <Border Grid.Column="0" Style="{StaticResource SidePanelStyle}">
                 <Grid Margin="12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="280" />
                     </Grid.RowDefinitions>
 
                     <!-- 面板标题 -->
@@ -160,6 +162,32 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </Border>
+
+                    <!-- 导出预览标题 -->
+                    <TextBlock Grid.Row="3"
+                               Text="👁️ 导出预览"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Margin="0,16,0,8" />
+
+                    <!-- 导出预览 -->
+                    <Border Grid.Row="4"
+                            Background="{StaticResource BgTertiaryBrush}"
+                            BorderBrush="{StaticResource BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4">
+                        <Grid>
+                            <Image Source="{Binding PreviewImage}"
+                                   Stretch="Uniform"
+                                   Margin="8" />
+                            <TextBlock Text="勾选元素查看预览"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Visibility="{Binding HasSelectedElements, Converter={StaticResource InverseBoolConverter}}" />
+                        </Grid>
+                    </Border>
                 </Grid>
             </Border>
 
@@ -175,7 +203,8 @@
                                Visibility="{Binding CurrentImage, Converter={StaticResource InverseNullToBoolConverter}}" />
 
                     <!-- 图片画布 -->
-                    <Border Background="#222"
+                    <Border x:Name="ImagePreviewBorder"
+                            Background="#222"
                             ClipToBounds="True"
                             Visibility="{Binding CurrentImage, Converter={StaticResource NullToBoolConverter}}"
                             MouseWheel="PreviewBorder_MouseWheel"
@@ -244,7 +273,8 @@
                                         Height="36"
                                         CornerRadius="4"
                                         BorderBrush="{StaticResource BorderBrush}"
-                                        BorderThickness="1">
+                                        BorderThickness="1"
+                                        Cursor="Cross">
                                     <Border.InputBindings>
                                         <MouseBinding Gesture="LeftClick"
                                                       Command="{Binding PickColorCommand}" />
@@ -332,20 +362,6 @@
                                           Style="{StaticResource DarkCheckBoxStyle}"
                                           Margin="0,12,0,0" />
                             </StackPanel>
-                        </GroupBox>
-
-                        <!-- 导出预览 -->
-                        <GroupBox Header="👁️ 导出预览"
-                                  Style="{StaticResource DarkGroupBoxStyle}">
-                            <Grid Height="280">
-                                <Image Source="{Binding PreviewImage}"
-                                       Stretch="Uniform" />
-                                <TextBlock Text="勾选元素查看预览"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
-                                           Visibility="{Binding PreviewImage, Converter={StaticResource InverseNullToBoolConverter}}" />
-                            </Grid>
                         </GroupBox>
 
                     </StackPanel>

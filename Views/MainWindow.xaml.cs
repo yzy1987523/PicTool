@@ -49,7 +49,7 @@ public partial class MainWindow : Window
     {
         var border = (Border)sender;
 
-        // 如果正在取色模式，执行取色
+        // 如果正在取色模式，执行取色并立即返回，不启动拖拽
         if (ViewModel.IsPickingColor)
         {
             var mousePos = e.GetPosition(border);
@@ -63,6 +63,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        // 正常拖拽模式
         _isDragging = true;
         _lastMousePosition = e.GetPosition(border);
         border.CaptureMouse();
@@ -72,6 +73,12 @@ public partial class MainWindow : Window
 
     private void PreviewBorder_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
+        // 如果正在取色模式，不处理拖拽
+        if (ViewModel.IsPickingColor)
+        {
+            return;
+        }
+
         if (!_isDragging) return;
 
         var border = (Border)sender;
@@ -87,6 +94,12 @@ public partial class MainWindow : Window
 
     private void PreviewBorder_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        // 如果正在取色模式，不处理拖拽释放
+        if (ViewModel.IsPickingColor)
+        {
+            return;
+        }
+
         var border = (Border)sender;
         _isDragging = false;
         border.ReleaseMouseCapture();
