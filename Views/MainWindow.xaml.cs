@@ -199,52 +199,52 @@ public partial class MainWindow : Window
     }
 
     // ========== 拖拽导入图片事件 ==========
-    private void PreviewArea_DragEnter(object sender, DragEventArgs e)
+    private void PreviewArea_DragEnter(object sender, System.Windows.DragEventArgs e)
     {
-        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
         {
-            var files = (string[]?)e.Data.GetData(DataFormats.FileDrop);
+            var files = (string[]?)e.Data.GetData(System.Windows.DataFormats.FileDrop);
             if (files != null && files.Length > 0 && IsImageFile(files[0]))
             {
-                e.Effects = DragDropEffects.Copy;
+                e.Effects = System.Windows.DragDropEffects.Copy;
                 DragOverlay.Visibility = Visibility.Visible;
             }
             else
             {
-                e.Effects = DragDropEffects.None;
+                e.Effects = System.Windows.DragDropEffects.None;
             }
         }
         else
         {
-            e.Effects = DragDropEffects.None;
+            e.Effects = System.Windows.DragDropEffects.None;
         }
         e.Handled = true;
     }
 
-    private void PreviewArea_DragOver(object sender, DragEventArgs e)
+    private void PreviewArea_DragOver(object sender, System.Windows.DragEventArgs e)
     {
-        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
         {
-            var files = (string[]?)e.Data.GetData(DataFormats.FileDrop);
+            var files = (string[]?)e.Data.GetData(System.Windows.DataFormats.FileDrop);
             if (files != null && files.Length > 0 && IsImageFile(files[0]))
             {
-                e.Effects = DragDropEffects.Copy;
+                e.Effects = System.Windows.DragDropEffects.Copy;
             }
             else
             {
-                e.Effects = DragDropEffects.None;
+                e.Effects = System.Windows.DragDropEffects.None;
             }
         }
         e.Handled = true;
     }
 
-    private void PreviewArea_Drop(object sender, DragEventArgs e)
+    private void PreviewArea_Drop(object sender, System.Windows.DragEventArgs e)
     {
         DragOverlay.Visibility = Visibility.Collapsed;
 
-        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
         {
-            var files = (string[]?)e.Data.GetData(DataFormats.FileDrop);
+            var files = (string[]?)e.Data.GetData(System.Windows.DataFormats.FileDrop);
             if (files != null && files.Length > 0)
             {
                 var imageFile = files[0];

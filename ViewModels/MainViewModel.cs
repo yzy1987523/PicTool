@@ -651,10 +651,15 @@ public class MainViewModel : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// 去掉选中元素的周围一圈像素（收缩边界）
+    /// 检测元素实际边缘并去掉周围1像素
     /// </summary>
     private void TrimBorders()
     {
+        if (CurrentImage == null) return;
+
+        var pixels = new byte[CurrentImage.PixelWidth * CurrentImage.PixelHeight * 4];
+        CurrentImage.CopyPixels(pixels, CurrentImage.PixelWidth * 4, 0);
+
         foreach (var element in DetectedElements.Where(e => e.IsSelected))
         {
             // 保存原始边界（如果还没有保存过）
@@ -663,21 +668,92 @@ public class MainViewModel : INotifyPropertyChanged
                 element.OriginalBounds = element.Bounds;
             }
 
-            // 收缩边界 1 像素
-            var newBounds = new Rect(
-                element.Bounds.X + 1,
-                element.Bounds.Y + 1,
-                Math.Max(1, element.Bounds.Width - 2),
-                Math.Max(1, element.Bounds.Height - 2)
-            );
+            // 检测实际边缘
+            var (actualLeft, actualTop, actualRight, actualBottom) = DetectActualEdge(
+                pixels,
+                CurrentImage.PixelWidth,
+                CurrentImage.PixelHeight,
+                element,
+                Options.BackgroundColor,
+                Options.ColorTolerance);
 
-            element.Bounds = newBounds;
+            // 从实际边缘向内去掉1像素
+            var newLeft = actualLeft + 1;
+            var newTop = actualTop + 1;
+            var newRight = actualRight - 1;
+            var newBottom = actualBottom - 1;
+
+            // 确保边界有效
+            if (newRight <= newLeft) newRight = newLeft + 1;
+            if (newBottom <= newTop) newBottom = newTop + 1;
+
+            element.Bounds = new Rect(
+                newLeft,
+                newTop,
+                newRight - newLeft,
+                newBottom - newTop);
             element.HasTrimmedBounds = true;
         }
 
-        StatusMessage = "已去掉选中元素的周围一圈像素";
+        StatusMessage = "已检测边缘并去掉周围1像素";
         UpdatePreview();
         CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>
+    /// 检测元素的实际边缘（非背景色的边界）
+    /// </summary>
+    private (int left, int top, int right, int bottom) DetectActualEdge(
+        byte[] pixels,
+        int imageWidth,
+        int imageHeight,
+        DetectedElement element,
+        MediaColor backgroundColor,
+        int tolerance)
+    {
+        int left = (int)element.Bounds.Right;
+        int top = (int)element.Bounds.Bottom;
+        int right = (int)element.Bounds.Left;
+        int bottom = (int)element.Bounds.Top;
+
+        int startX = Math.Max(0, (int)element.Bounds.Left);
+        int startY = Math.Max(0, (int)element.Bounds.Top);
+        int endX = Math.Min(imageWidth, (int)element.Bounds.Right);
+        int endY = Math.Min(imageHeight, (int)element.Bounds.Bottom);
+
+        // 扫描所有像素找到实际边缘
+        for (int y = startY; y < endY; y++)
+        {
+            for (int x = startX; x < endX; x++)
+            {
+                int index = (y * imageWidth + x) * 4;
+                byte b = pixels[index];
+                byte g = pixels[index + 1];
+                byte r = pixels[index + 2];
+
+                // 检查是否是背景色
+                bool isBackground = Math.Abs(r - backgroundColor.R) <= tolerance &&
+                                   Math.Abs(g - backgroundColor.G) <= tolerance &&
+                                   Math.Abs(b - backgroundColor.B) <= tolerance;
+
+                if (!isBackground)
+                {
+                    left = Math.Min(left, x);
+                    top = Math.Min(top, y);
+                    right = Math.Max(right, x);
+                    bottom = Math.Max(bottom, y);
+                }
+            }
+        }
+
+        // 如果没有找到非背景像素，返回原边界
+        if (left > right || top > bottom)
+        {
+            return ((int)element.Bounds.Left, (int)element.Bounds.Top,
+                    (int)element.Bounds.Right, (int)element.Bounds.Bottom);
+        }
+
+        return (left, top, right + 1, bottom + 1);
     }
 
     /// <summary>
