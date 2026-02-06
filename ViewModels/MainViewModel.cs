@@ -7,7 +7,10 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using MediaColor = System.Windows.Media.Color;
 using System.Windows.Media;
@@ -28,6 +31,9 @@ public class MainViewModel : INotifyPropertyChanged
     private double _zoomLevel = 1.0;
     private double _panX = 0;
     private double _panY = 0;
+    private DetectedElement? _selectedElement;
+    private BitmapSource? _previewImage;
+    private CancellationTokenSource? _debounceCts;
 
     public ObservableCollection<DetectedElement> DetectedElements { get; } = new();
 
@@ -143,7 +149,35 @@ public class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    public DetectedElement? SelectedElement
+    {
+        get => _selectedElement;
+        set
+        {
+            if (_selectedElement != value)
+            {
+                _selectedElement = value;
+                OnPropertyChanged();
+                UpdatePreview();
+            }
+        }
+    }
+
+    public BitmapSource? PreviewImage
+    {
+        get => _previewImage;
+        private set
+        {
+            if (_previewImage != value)
+            {
+                _previewImage = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
     public ICommand OpenImageCommand { get; }
+    public ICommand PreviewExportCommand { get; }
     public ICommand ZoomInCommand { get; }
     public ICommand ZoomOutCommand { get; }
     public ICommand FitToWindowCommand { get; }
@@ -160,6 +194,7 @@ public class MainViewModel : INotifyPropertyChanged
     public MainViewModel()
     {
         OpenImageCommand = new RelayCommand(OpenImage);
+        PreviewExportCommand = new RelayCommand(ShowPreviewWindow);
         ZoomInCommand = new RelayCommand(() => ZoomLevel += 0.1);
         ZoomOutCommand = new RelayCommand(() => ZoomLevel -= 0.1);
         FitToWindowCommand = new RelayCommand(FitToWindow);
@@ -173,7 +208,7 @@ public class MainViewModel : INotifyPropertyChanged
         SelectAllCommand = new RelayCommand(() => SetAllSelection(true));
         SelectNoneCommand = new RelayCommand(() => SetAllSelection(false));
 
-        Options.PropertyChanged += (s, e) =>
+        Options.PropertyChanged += async (s, e) =>
         {
             if (e.PropertyName is nameof(ProcessingOptions.ColorTolerance)
                 or nameof(ProcessingOptions.DistanceThreshold)
@@ -181,7 +216,23 @@ public class MainViewModel : INotifyPropertyChanged
             {
                 if (CurrentImage != null)
                 {
-                    Redetect();
+                    // 防抖：取消之前的延迟任务
+                    _debounceCts?.Cancel();
+                    _debounceCts = new CancellationTokenSource();
+                    var token = _debounceCts.Token;
+                    
+                    try
+                    {
+                        await Task.Delay(500, token); // 0.5秒延迟
+                        if (!token.IsCancellationRequested)
+                        {
+                            Redetect();
+                        }
+                    }
+                    catch (TaskCanceledException)
+                    {
+                        // 忽略取消异常
+                    }
                 }
             }
         };
@@ -395,6 +446,75 @@ public class MainViewModel : INotifyPropertyChanged
         if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
         {
             OutputDirectory = dialog.SelectedPath;
+        }
+    }
+
+    private void ShowPreviewWindow()
+    {
+        if (SelectedElement == null || CurrentImage == null) return;
+
+        try
+        {
+            var preview = _exporter.GeneratePreview(
+                CurrentImage,
+                SelectedElement,
+                Options.BackgroundColor,
+                Options.ColorTolerance,
+                RemoveBackground);
+
+            PreviewImage = preview;
+
+            // 显示预览窗口
+            var previewWindow = new Window
+            {
+                Title = $"导出预览 - {SelectedElement.Name}",
+                Width = Math.Min(preview.PixelWidth + 40, 800),
+                Height = Math.Min(preview.PixelHeight + 80, 600),
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                Content = new Grid
+                {
+                    Children =
+                    {
+                        new System.Windows.Controls.Image
+                        {
+                            Source = preview,
+                            Stretch = Stretch.Uniform,
+                            Margin = new Thickness(10)
+                        }
+                    }
+                }
+            };
+            previewWindow.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"预览生成失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void UpdatePreview()
+    {
+        // 当选择元素改变时更新预览
+        if (SelectedElement != null && CurrentImage != null)
+        {
+            try
+            {
+                var preview = _exporter.GeneratePreview(
+                    CurrentImage,
+                    SelectedElement,
+                    Options.BackgroundColor,
+                    Options.ColorTolerance,
+                    RemoveBackground);
+                PreviewImage = preview;
+            }
+            catch
+            {
+                PreviewImage = null;
+            }
+        }
+        else
+        {
+            PreviewImage = null;
         }
     }
 

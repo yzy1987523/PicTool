@@ -6,5 +6,6 @@
     <Application.Resources>
         <local:BoolToColorConverter x:Key="BoolToColorConverter"/>
         <local:ColorToBrushConverter x:Key="ColorToBrushConverter"/>
+        <local:NullToBoolConverter x:Key="NullToBoolConverter"/>
     </Application.Resources>
 </Application>

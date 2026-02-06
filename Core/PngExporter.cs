@@ -130,4 +130,30 @@ public class PngExporter
 
         return name;
     }
+
+    public BitmapSource GeneratePreview(
+        BitmapSource sourceImage,
+        DetectedElement element,
+        MediaColor backgroundColor,
+        int colorTolerance,
+        bool removeBackground)
+    {
+        var width = (int)element.Bounds.Width;
+        var height = (int)element.Bounds.Height;
+
+        var cropped = new CroppedBitmap(sourceImage, new Int32Rect(
+            (int)element.Bounds.X,
+            (int)element.Bounds.Y,
+            width,
+            height));
+
+        if (removeBackground)
+        {
+            return RemoveBackground(cropped, backgroundColor, colorTolerance);
+        }
+        else
+        {
+            return cropped;
+        }
+    }
 }

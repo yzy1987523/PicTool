@@ -149,6 +149,8 @@
                                 <Button Grid.Column="1" Content="浏览..." Command="{Binding BrowseOutputCommand}" Margin="5,0,0,0"/>
                             </Grid>
                             <CheckBox Content="去除背景（导出透明PNG）" IsChecked="{Binding RemoveBackground}" Margin="0,10"/>
+                            <Button Content="预览导出效果" Command="{Binding PreviewExportCommand}" Margin="0,5" 
+                                    IsEnabled="{Binding SelectedElement, Converter={StaticResource NullToBoolConverter}}"/>
                         </StackPanel>
                     </GroupBox>
 
@@ -160,6 +162,7 @@
                                 <TextBlock Text="{Binding DetectedElements.Count, StringFormat='共 {0} 个'}" VerticalAlignment="Center"/>
                             </StackPanel>
                             <ListBox ItemsSource="{Binding DetectedElements}" Height="200"
+                                     SelectedItem="{Binding SelectedElement}"
                                      ScrollViewer.VerticalScrollBarVisibility="Auto">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
@@ -179,6 +182,13 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
                         </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="导出预览" Margin="0,10,0,0" 
+                              Visibility="{Binding PreviewImage, Converter={StaticResource NullToBoolConverter}}">
+                        <Border Margin="5" Background="#222" Height="150">
+                            <Image Source="{Binding PreviewImage}" Stretch="Uniform" Margin="5"/>
+                        </Border>
                     </GroupBox>
                 </StackPanel>
             </ScrollViewer>
