@@ -57,25 +57,7 @@
                             Style="{StaticResource ToolbarButtonStyle}" />
                 </StackPanel>
 
-                <!-- 视图控制 -->
-                <StackPanel Grid.Column="4" Orientation="Horizontal">
-                    <Button Content="−"
-                            Command="{Binding ZoomOutCommand}"
-                            Style="{StaticResource IconButtonStyle}" />
-                    <Slider Value="{Binding ZoomLevel}"
-                            Minimum="0.1"
-                            Maximum="3.0"
-                            Width="100"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource DarkSliderStyle}" />
-                    <Button Content="+"
-                            Command="{Binding ZoomInCommand}"
-                            Style="{StaticResource IconButtonStyle}" />
-                    <TextBlock Text="{Binding ZoomLevel, StringFormat='{}{0:P0}'}"
-                               VerticalAlignment="Center"
-                               Margin="8,0"
-                               Style="{StaticResource ValueTextStyle}" />
-                </StackPanel>
+
             </Grid>
         </Border>
 
