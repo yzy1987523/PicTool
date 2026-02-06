@@ -72,7 +72,7 @@ public class PngExporter
     }
 
     /// <summary>
-    /// 沿不规则形状边缘去掉1像素（将边缘像素设为透明）
+    /// 沿不规则形状边缘去掉1像素（将最外层像素设为透明）
     /// </summary>
     private BitmapSource TrimEdgePixels(BitmapSource source, MediaColor backgroundColor, int tolerance)
     {
@@ -83,8 +83,8 @@ public class PngExporter
 
         source.CopyPixels(pixels, stride, 0);
 
-        // 创建标记数组，标记哪些像素是背景色
-        bool[,] isBackground = new bool[width, height];
+        // 标记所有非背景色像素（即内容像素）
+        bool[,] isContent = new bool[width, height];
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
@@ -94,13 +94,27 @@ public class PngExporter
                 byte g = pixels[index + 1];
                 byte r = pixels[index + 2];
 
-                isBackground[x, y] = Math.Abs(r - backgroundColor.R) <= tolerance &&
-                                     Math.Abs(g - backgroundColor.G) <= tolerance &&
-                                     Math.Abs(b - backgroundColor.B) <= tolerance;
+                // 不是背景色就是内容
+                isContent[x, y] = !(Math.Abs(r - backgroundColor.R) <= tolerance &&
+                                    Math.Abs(g - backgroundColor.G) <= tolerance &&
+                                    Math.Abs(b - backgroundColor.B) <= tolerance);
             }
         }
 
-        // 创建新像素数组，沿边缘去掉1像素
+        // 标记最外层像素：与背景相邻的内容像素
+        bool[,] isOuterEdge = new bool[width, height];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                if (isContent[x, y] && IsOnBoundary(x, y, width, height, isContent))
+                {
+                    isOuterEdge[x, y] = true;
+                }
+            }
+        }
+
+        // 将最外层像素设为透明
         var newPixels = new byte[height * stride];
         Array.Copy(pixels, newPixels, pixels.Length);
 
@@ -108,28 +122,10 @@ public class PngExporter
         {
             for (int x = 0; x < width; x++)
             {
-                int index = y * stride + x * 4;
-
-                // 如果当前像素不是背景色
-                if (!isBackground[x, y])
+                if (isOuterEdge[x, y])
                 {
-                    // 检查四周是否有背景色像素（即是否在边缘）
-                    bool isEdge = false;
-
-                    // 检查上
-                    if (y > 0 && isBackground[x, y - 1]) isEdge = true;
-                    // 检查下
-                    if (y < height - 1 && isBackground[x, y + 1]) isEdge = true;
-                    // 检查左
-                    if (x > 0 && isBackground[x - 1, y]) isEdge = true;
-                    // 检查右
-                    if (x < width - 1 && isBackground[x + 1, y]) isEdge = true;
-
-                    // 如果在边缘，设为透明（去掉这1像素）
-                    if (isEdge)
-                    {
-                        newPixels[index + 3] = 0; // Alpha = 0 (透明)
-                    }
+                    int index = y * stride + x * 4;
+                    newPixels[index + 3] = 0; // Alpha = 0 (透明)
                 }
             }
         }
@@ -143,6 +139,16 @@ public class PngExporter
             null,
             newPixels,
             stride);
+    }
+
+    private bool IsOnBoundary(int x, int y, int width, int height, bool[,] isContent)
+    {
+        // 检查是否与背景相邻（四连通）
+        if (x > 0 && !isContent[x - 1, y]) return true; // 左
+        if (x < width - 1 && !isContent[x + 1, y]) return true; // 右
+        if (y > 0 && !isContent[x, y - 1]) return true; // 上
+        if (y < height - 1 && !isContent[x, y + 1]) return true; // 下
+        return false;
     }
 
     /// <summary>

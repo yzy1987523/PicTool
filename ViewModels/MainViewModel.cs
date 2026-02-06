@@ -651,15 +651,10 @@ public class MainViewModel : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// 检测元素实际边缘并去掉周围1像素
+    /// 标记需要去边的元素（导出时处理）
     /// </summary>
     private void TrimBorders()
     {
-        if (CurrentImage == null) return;
-
-        var pixels = new byte[CurrentImage.PixelWidth * CurrentImage.PixelHeight * 4];
-        CurrentImage.CopyPixels(pixels, CurrentImage.PixelWidth * 4, 0);
-
         foreach (var element in DetectedElements.Where(e => e.IsSelected))
         {
             // 保存原始边界（如果还没有保存过）
@@ -667,35 +662,11 @@ public class MainViewModel : INotifyPropertyChanged
             {
                 element.OriginalBounds = element.Bounds;
             }
-
-            // 检测实际边缘
-            var (actualLeft, actualTop, actualRight, actualBottom) = DetectActualEdge(
-                pixels,
-                CurrentImage.PixelWidth,
-                CurrentImage.PixelHeight,
-                element,
-                Options.BackgroundColor,
-                Options.ColorTolerance);
-
-            // 从实际边缘向内去掉1像素
-            var newLeft = actualLeft + 1;
-            var newTop = actualTop + 1;
-            var newRight = actualRight - 1;
-            var newBottom = actualBottom - 1;
-
-            // 确保边界有效
-            if (newRight <= newLeft) newRight = newLeft + 1;
-            if (newBottom <= newTop) newBottom = newTop + 1;
-
-            element.Bounds = new Rect(
-                newLeft,
-                newTop,
-                newRight - newLeft,
-                newBottom - newTop);
+            // 只设置标记，不修改边界（预览保持原样）
             element.HasTrimmedBounds = true;
         }
 
-        StatusMessage = "已检测边缘并去掉周围1像素";
+        StatusMessage = "已标记需要去边的元素";
         UpdatePreview();
         CommandManager.InvalidateRequerySuggested();
     }
