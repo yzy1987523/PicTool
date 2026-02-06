@@ -4,9 +4,15 @@
              xmlns:local="clr-namespace:PicTool"
              StartupUri="Views/MainWindow.xaml">
     <Application.Resources>
-        <local:BoolToColorConverter x:Key="BoolToColorConverter"/>
-        <local:ColorToBrushConverter x:Key="ColorToBrushConverter"/>
-        <local:NullToBoolConverter x:Key="NullToBoolConverter"/>
-        <local:InverseNullToBoolConverter x:Key="InverseNullToBoolConverter"/>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Styles/Styles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <local:BoolToColorConverter x:Key="BoolToColorConverter"/>
+            <local:ColorToBrushConverter x:Key="ColorToBrushConverter"/>
+            <local:NullToBoolConverter x:Key="NullToBoolConverter"/>
+            <local:InverseNullToBoolConverter x:Key="InverseNullToBoolConverter"/>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>
