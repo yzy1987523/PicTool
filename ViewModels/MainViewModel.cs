@@ -31,6 +31,9 @@ public class MainViewModel : INotifyPropertyChanged
     private double _zoomLevel = 1.0;
     private double _panX = 0;
     private double _panY = 0;
+    private double _exportZoomLevel = 1.0;
+    private double _exportPanX = 0;
+    private double _exportPanY = 0;
     private DetectedElement? _selectedElement;
     private BitmapSource? _previewImage;
     private CancellationTokenSource? _debounceCts;
@@ -145,6 +148,45 @@ public class MainViewModel : INotifyPropertyChanged
             if (Math.Abs(_panY - value) > 0.001)
             {
                 _panY = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public double ExportZoomLevel
+    {
+        get => _exportZoomLevel;
+        set
+        {
+            if (Math.Abs(_exportZoomLevel - value) > 0.001)
+            {
+                _exportZoomLevel = Math.Clamp(value, 0.1, 3.0);
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public double ExportPanX
+    {
+        get => _exportPanX;
+        set
+        {
+            if (Math.Abs(_exportPanX - value) > 0.001)
+            {
+                _exportPanX = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public double ExportPanY
+    {
+        get => _exportPanY;
+        set
+        {
+            if (Math.Abs(_exportPanY - value) > 0.001)
+            {
+                _exportPanY = value;
                 OnPropertyChanged();
             }
         }

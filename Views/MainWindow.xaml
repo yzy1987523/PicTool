@@ -7,9 +7,9 @@
         Style="{StaticResource MainWindowStyle}"
         Title="图集切分工具"
         Height="900"
-        Width="1400"
+        Width="1600"
         MinHeight="600"
-        MinWidth="900"
+        MinWidth="1200"
         WindowStartupLocation="CenterScreen">
 
     <Grid>
@@ -41,7 +41,7 @@
                             Margin="8,0,0,0" />
                     <Button Content="📦 批量处理"
                             Command="{Binding BatchProcessCommand}"
-                            Style="{StaticResource SecondaryButtonStyle}"
+                        Style="{StaticResource SecondaryButtonStyle}"
                             Margin="8,0,0,0" />
                 </StackPanel>
 
@@ -79,15 +79,16 @@
             </Grid>
         </Border>
 
-        <!-- ========== 主内容区 (三栏布局) ========== -->
+        <!-- ========== 主内容区 (四栏布局) ========== -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="280" />
+                <ColumnDefinition Width="260" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="240" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="220" />
             </Grid.ColumnDefinitions>
 
-            <!-- 左侧面板：元素列表 + 导出预览 并排 -->
+            <!-- 左侧面板：元素列表 -->
             <Border Grid.Column="0" Style="{StaticResource SidePanelStyle}">
                 <Grid Margin="12">
                     <Grid.RowDefinitions>
@@ -117,94 +118,65 @@
                                 Margin="8,0,0,0" />
                     </StackPanel>
 
-                    <!-- 并排布局：元素列表 + 导出预览 -->
-                    <Grid Grid.Row="2">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <!-- 元素列表 -->
-                        <Border Grid.Column="0"
-                                Background="{StaticResource BgTertiaryBrush}"
-                                BorderBrush="{StaticResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="4"
-                                Margin="0,0,6,0">
-                            <ListBox ItemsSource="{Binding DetectedElements}"
-                                     SelectedItem="{Binding SelectedElement}"
-                                     Style="{StaticResource ElementListBoxStyle}"
-                                     BorderThickness="0">
-                                <ListBox.ItemContainerStyle>
-                                    <Style TargetType="ListBoxItem"
-                                           BasedOn="{StaticResource ElementListItemStyle}">
-                                    </Style>
-                                </ListBox.ItemContainerStyle>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <CheckBox Grid.Column="0"
-                                                      IsChecked="{Binding IsSelected}"
-                                                      VerticalAlignment="Center" />
-                                            <StackPanel Grid.Column="1" Margin="8,0">
-                                                <TextBox Text="{Binding Name}"
-                                                         Style="{StaticResource DarkTextBoxStyle}"
-                                                         FontSize="11" />
-                                                <TextBlock Text="{Binding Bounds, StringFormat='{}{0:F0}'}"
-                                                           FontSize="10"
-                                                           Foreground="{StaticResource TextSecondaryBrush}" />
-                                            </StackPanel>
-                                            <TextBlock Grid.Column="2"
-                                                       Text="{Binding Id}"
-                                                       Foreground="{StaticResource AccentBrush}"
-                                                       FontWeight="Bold" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </Border>
-
-                        <!-- 导出预览 -->
-                        <Border Grid.Column="1"
-                                Background="{StaticResource BgTertiaryBrush}"
-                                BorderBrush="{StaticResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="4"
-                                Margin="6,0,0,0">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0"
-                                           Text="👁️ 导出预览"
-                                           FontSize="12"
-                                           FontWeight="SemiBold"
-                                           Foreground="{StaticResource TextPrimaryBrush}"
-                                           Margin="8,8,8,4" />
-                                <Grid Grid.Row="1" Margin="8,0,8,8">
-                                    <Image Source="{Binding PreviewImage}"
-                                           Stretch="Uniform" />
-                                    <TextBlock Text="勾选元素查看预览"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"
-                                               Foreground="{StaticResource TextSecondaryBrush}"
-                                               Visibility="{Binding HasSelectedElements, Converter={StaticResource InverseBoolConverter}}" />
-                                </Grid>
-                            </Grid>
-                        </Border>
-                    </Grid>
+                    <!-- 元素列表 -->
+                    <Border Grid.Row="2"
+                            Background="{StaticResource BgTertiaryBrush}"
+                            BorderBrush="{StaticResource BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4">
+                        <ListBox ItemsSource="{Binding DetectedElements}"
+                                 SelectedItem="{Binding SelectedElement}"
+                                 Style="{StaticResource ElementListBoxStyle}"
+                                 BorderThickness="0">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem"
+                                       BasedOn="{StaticResource ElementListItemStyle}">
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox Grid.Column="0"
+                                                  IsChecked="{Binding IsSelected}"
+                                                  VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Margin="8,0">
+                                            <TextBox Text="{Binding Name}"
+                                                     Style="{StaticResource DarkTextBoxStyle}"
+                                                     FontSize="11" />
+                                            <TextBlock Text="{Binding Bounds, StringFormat='{}{0:F0}'}"
+                                                       FontSize="10"
+                                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding Id}"
+                                                   Foreground="{StaticResource AccentBrush}"
+                                                   FontWeight="Bold" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
                 </Grid>
             </Border>
 
-            <!-- 中间：预览区域 -->
-            <Border Grid.Column="1" Style="{StaticResource PreviewAreaStyle}">
+            <!-- 中间左侧：图片预览 -->
+            <Border Grid.Column="1" Style="{StaticResource PreviewAreaStyle}" Margin="0,0,4,0">
                 <Grid>
+                    <!-- 标题 -->
+                    <TextBlock Text="📷 图片预览"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Top"
+                               Margin="12"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Panel.ZIndex="1" />
+
                     <!-- 空状态提示 -->
                     <TextBlock Text="拖放图片到此处或点击&quot;打开图片&quot;"
                                HorizontalAlignment="Center"
@@ -217,6 +189,7 @@
                     <Border x:Name="ImagePreviewBorder"
                             Background="#222"
                             ClipToBounds="True"
+                            Margin="12,40,12,12"
                             Visibility="{Binding CurrentImage, Converter={StaticResource NullToBoolConverter}}"
                             MouseWheel="PreviewBorder_MouseWheel"
                             MouseLeftButtonDown="PreviewBorder_MouseLeftButtonDown"
@@ -270,8 +243,55 @@
                 </Grid>
             </Border>
 
+            <!-- 中间右侧：导出预览 -->
+            <Border Grid.Column="2" Style="{StaticResource PreviewAreaStyle}" Margin="4,0,0,0">
+                <Grid>
+                    <!-- 标题 -->
+                    <TextBlock Text="👁️ 导出预览"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Top"
+                               Margin="12"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Panel.ZIndex="1" />
+
+                    <!-- 空状态提示 -->
+                    <TextBlock Text="勾选元素查看预览"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               FontSize="16"
+                               Visibility="{Binding HasSelectedElements, Converter={StaticResource InverseBoolConverter}}" />
+
+                    <!-- 导出预览画布 -->
+                    <Border x:Name="ExportPreviewBorder"
+                            Background="#222"
+                            ClipToBounds="True"
+                            Margin="12,40,12,12"
+                            Visibility="{Binding HasSelectedElements, Converter={StaticResource BoolToVisibilityConverter}}"
+                            MouseWheel="ExportPreviewBorder_MouseWheel"
+                            MouseLeftButtonDown="ExportPreviewBorder_MouseLeftButtonDown"
+                            MouseMove="ExportPreviewBorder_MouseMove"
+                            MouseLeftButtonUp="ExportPreviewBorder_MouseLeftButtonUp">
+                        <Canvas x:Name="ExportPreviewCanvas">
+                            <Canvas.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform ScaleX="{Binding ExportZoomLevel}"
+                                                    ScaleY="{Binding ExportZoomLevel}" />
+                                    <TranslateTransform X="{Binding ExportPanX}"
+                                                        Y="{Binding ExportPanY}" />
+                                </TransformGroup>
+                            </Canvas.RenderTransform>
+
+                            <Image Source="{Binding PreviewImage}" Stretch="None" />
+                        </Canvas>
+                    </Border>
+                </Grid>
+            </Border>
+
             <!-- 右侧面板：属性设置 -->
-            <Border Grid.Column="2" Style="{StaticResource RightPanelStyle}">
+            <Border Grid.Column="3" Style="{StaticResource RightPanelStyle}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="12">
                     <StackPanel>
 

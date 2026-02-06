@@ -11,7 +11,9 @@ public partial class MainWindow : Window
 {
     private MainViewModel ViewModel => (MainViewModel)DataContext;
     private bool _isDragging = false;
+    private bool _isExportDragging = false;
     private WpfPoint _lastMousePosition;
+    private WpfPoint _lastExportMousePosition;
 
     public MainWindow()
     {
@@ -44,6 +46,7 @@ public partial class MainWindow : Window
         }
     }
 
+    // ========== 图片预览区域事件 ==========
     private void PreviewBorder_MouseWheel(object sender, MouseWheelEventArgs e)
     {
         var border = (Border)sender;
@@ -75,7 +78,7 @@ public partial class MainWindow : Window
     {
         var border = (Border)sender;
 
-        // 如果正在取色模式，执行取色并立即返回，不启动拖拽
+        // 如果正在取色模式，执行取色
         if (ViewModel.IsPickingColor)
         {
             var mousePos = e.GetPosition(border);
@@ -128,6 +131,68 @@ public partial class MainWindow : Window
 
         var border = (Border)sender;
         _isDragging = false;
+        border.ReleaseMouseCapture();
+        border.Cursor = System.Windows.Input.Cursors.Arrow;
+        e.Handled = true;
+    }
+
+    // ========== 导出预览区域事件 ==========
+    private void ExportPreviewBorder_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        var border = (Border)sender;
+        var mousePos = e.GetPosition(border);
+
+        // 计算缩放前的鼠标位置对应的Canvas坐标
+        var canvasPosBefore = new WpfPoint(
+            (mousePos.X - ViewModel.ExportPanX) / ViewModel.ExportZoomLevel,
+            (mousePos.Y - ViewModel.ExportPanY) / ViewModel.ExportZoomLevel
+        );
+
+        // 调整缩放级别
+        var zoomDelta = e.Delta > 0 ? 0.1 : -0.1;
+        var newZoom = ViewModel.ExportZoomLevel + zoomDelta;
+        newZoom = Math.Clamp(newZoom, 0.1, 3.0);
+
+        // 计算新的平移值，使鼠标位置保持不变
+        var newPanX = mousePos.X - canvasPosBefore.X * newZoom;
+        var newPanY = mousePos.Y - canvasPosBefore.Y * newZoom;
+
+        ViewModel.ExportZoomLevel = newZoom;
+        ViewModel.ExportPanX = newPanX;
+        ViewModel.ExportPanY = newPanY;
+
+        e.Handled = true;
+    }
+
+    private void ExportPreviewBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        var border = (Border)sender;
+        _isExportDragging = true;
+        _lastExportMousePosition = e.GetPosition(border);
+        border.CaptureMouse();
+        border.Cursor = System.Windows.Input.Cursors.Hand;
+        e.Handled = true;
+    }
+
+    private void ExportPreviewBorder_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!_isExportDragging) return;
+
+        var border = (Border)sender;
+        var currentPos = e.GetPosition(border);
+        var delta = currentPos - _lastExportMousePosition;
+
+        ViewModel.ExportPanX += delta.X;
+        ViewModel.ExportPanY += delta.Y;
+
+        _lastExportMousePosition = currentPos;
+        e.Handled = true;
+    }
+
+    private void ExportPreviewBorder_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        var border = (Border)sender;
+        _isExportDragging = false;
         border.ReleaseMouseCapture();
         border.Cursor = System.Windows.Input.Cursors.Arrow;
         e.Handled = true;
