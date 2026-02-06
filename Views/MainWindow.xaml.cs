@@ -35,12 +35,12 @@ public partial class MainWindow : Window
         if (ViewModel.IsPickingColor)
         {
             // 取色模式：使用十字光标（滴管样式）
-            ImagePreviewBorder.Cursor = Cursors.Cross;
+            ImagePreviewBorder.Cursor = System.Windows.Input.Cursors.Cross;
         }
         else
         {
             // 正常模式：使用默认箭头
-            ImagePreviewBorder.Cursor = Cursors.Arrow;
+            ImagePreviewBorder.Cursor = System.Windows.Input.Cursors.Arrow;
         }
     }
 

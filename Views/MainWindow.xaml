@@ -273,8 +273,7 @@
                                         Height="36"
                                         CornerRadius="4"
                                         BorderBrush="{StaticResource BorderBrush}"
-                                        BorderThickness="1"
-                                        Cursor="Cross">
+                                        BorderThickness="1">
                                     <Border.InputBindings>
                                         <MouseBinding Gesture="LeftClick"
                                                       Command="{Binding PickColorCommand}" />
