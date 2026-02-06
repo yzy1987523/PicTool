@@ -1,4 +1,5 @@
 using PicTool.ViewModels;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -16,6 +17,31 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = new MainViewModel();
+
+        // 监听 IsPickingColor 属性变化，更新鼠标样式
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ViewModel.IsPickingColor))
+        {
+            UpdateCursor();
+        }
+    }
+
+    private void UpdateCursor()
+    {
+        if (ViewModel.IsPickingColor)
+        {
+            // 取色模式：使用十字光标（滴管样式）
+            ImagePreviewBorder.Cursor = Cursors.Cross;
+        }
+        else
+        {
+            // 正常模式：使用默认箭头
+            ImagePreviewBorder.Cursor = Cursors.Arrow;
+        }
     }
 
     private void PreviewBorder_MouseWheel(object sender, MouseWheelEventArgs e)
