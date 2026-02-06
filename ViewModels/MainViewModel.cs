@@ -34,6 +34,7 @@ public class MainViewModel : INotifyPropertyChanged
     private DetectedElement? _selectedElement;
     private BitmapSource? _previewImage;
     private CancellationTokenSource? _debounceCts;
+    private bool _isPickingColor;
 
     public ObservableCollection<DetectedElement> DetectedElements { get; } = new();
 
@@ -171,6 +172,19 @@ public class MainViewModel : INotifyPropertyChanged
             if (_previewImage != value)
             {
                 _previewImage = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool IsPickingColor
+    {
+        get => _isPickingColor;
+        set
+        {
+            if (_isPickingColor != value)
+            {
+                _isPickingColor = value;
                 OnPropertyChanged();
             }
         }
@@ -329,9 +343,16 @@ public class MainViewModel : INotifyPropertyChanged
                 Options.DistanceThreshold,
                 Options.MinElementSize);
 
+            // 清除旧元素的事件监听
+            foreach (var element in DetectedElements)
+            {
+                element.SelectionChanged -= OnElementSelectionChanged;
+            }
+
             DetectedElements.Clear();
             foreach (var element in elements)
             {
+                element.SelectionChanged += OnElementSelectionChanged;
                 DetectedElements.Add(element);
             }
 
@@ -433,25 +454,38 @@ public class MainViewModel : INotifyPropertyChanged
     {
         if (CurrentImage == null) return;
 
-        var dialog = new System.Windows.Forms.ColorDialog
-        {
-            FullOpen = true,
-            SolidColorOnly = true
-        };
+        // 进入取色模式
+        IsPickingColor = true;
+        StatusMessage = "请点击图片上的任意位置取色...";
+    }
 
-        // 设置当前背景颜色
-        dialog.Color = System.Drawing.Color.FromArgb(
-            Options.BackgroundColor.R,
-            Options.BackgroundColor.G,
-            Options.BackgroundColor.B);
+    public void PickColorFromImage(int x, int y)
+    {
+        if (CurrentImage == null) return;
 
-        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        try
         {
-            Options.BackgroundColor = MediaColor.FromRgb(
-                dialog.Color.R,
-                dialog.Color.G,
-                dialog.Color.B);
-            StatusMessage = $"背景颜色已设置为: R{dialog.Color.R} G{dialog.Color.G} B{dialog.Color.B}";
+            var width = CurrentImage.PixelWidth;
+            var height = CurrentImage.PixelHeight;
+
+            // 确保坐标在有效范围内
+            x = Math.Clamp(x, 0, width - 1);
+            y = Math.Clamp(y, 0, height - 1);
+
+            var pixels = new byte[width * height * 4];
+            CurrentImage.CopyPixels(pixels, width * 4, 0);
+
+            var color = GetPixelColor(pixels, x, y, width);
+            Options.BackgroundColor = color;
+            StatusMessage = $"已取色: R{color.R} G{color.G} B{color.B} (位置: {x}, {y})";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"取色失败: {ex.Message}";
+        }
+        finally
+        {
+            IsPickingColor = false;
         }
     }
 
@@ -544,6 +578,10 @@ public class MainViewModel : INotifyPropertyChanged
         {
             element.IsSelected = selected;
         }
+    }
+
+    private void OnElementSelectionChanged(object? sender, EventArgs e)
+    {
         UpdatePreview();
     }
 

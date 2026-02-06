@@ -34,9 +34,13 @@ public class DetectedElement : INotifyPropertyChanged
             {
                 _isSelected = value;
                 OnPropertyChanged();
+                // 通知外部选择状态已改变
+                SelectionChanged?.Invoke(this, EventArgs.Empty);
             }
         }
     }
+
+    public event EventHandler? SelectionChanged;
 
     public Rect Bounds
     {

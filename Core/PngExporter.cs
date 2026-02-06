@@ -232,7 +232,7 @@ public class PngExporter
         int cols = (int)Math.Ceiling(Math.Sqrt(count));
         int rows = (int)Math.Ceiling((double)count / cols);
 
-        // 计算每个单元格的最大尺寸
+        // 计算每个单元格的最大尺寸（使用原始尺寸）
         int maxCellWidth = selectedElements.Max(e => (int)e.Bounds.Width);
         int maxCellHeight = selectedElements.Max(e => (int)e.Bounds.Height);
 
@@ -256,9 +256,12 @@ public class PngExporter
         var canvasPixels = new byte[canvasHeight * stride];
 
         // 填充透明背景
-        for (int i = 3; i < canvasPixels.Length; i += 4)
+        for (int i = 0; i < canvasPixels.Length; i += 4)
         {
-            canvasPixels[i] = 255; // Alpha
+            canvasPixels[i] = 0;     // B
+            canvasPixels[i + 1] = 0; // G
+            canvasPixels[i + 2] = 0; // R
+            canvasPixels[i + 3] = 0; // A (透明)
         }
 
         // 绘制每个元素
@@ -278,11 +281,13 @@ public class PngExporter
                 var elemPixels = new byte[elemHeight * elemStride];
                 preview.CopyPixels(elemPixels, elemStride, 0);
 
-                // 计算位置（居中）
-                int destX = padding + col * (maxCellWidth + padding) + (maxCellWidth - elemWidth) / 2;
-                int destY = padding + row * (maxCellHeight + padding) + (maxCellHeight - elemHeight) / 2;
+                // 计算位置（在网格单元格中居中）
+                int cellX = padding + col * (maxCellWidth + padding);
+                int cellY = padding + row * (maxCellHeight + padding);
+                int destX = cellX + (maxCellWidth - elemWidth) / 2;
+                int destY = cellY + (maxCellHeight - elemHeight) / 2;
 
-                // 应用缩放
+                // 应用整体缩放
                 if (scale < 1.0)
                 {
                     destX = (int)(destX * scale);
@@ -291,23 +296,10 @@ public class PngExporter
                     elemHeight = (int)(elemHeight * scale);
                 }
 
-                // 复制像素到画布
-                for (int y = 0; y < elemHeight && destY + y < canvasHeight; y++)
-                {
-                    for (int x = 0; x < elemWidth && destX + x < canvasWidth; x++)
-                    {
-                        int srcIndex = y * elemStride + x * 4;
-                        int destIndex = (destY + y) * stride + (destX + x) * 4;
-
-                        if (destIndex + 3 < canvasPixels.Length)
-                        {
-                            canvasPixels[destIndex] = elemPixels[srcIndex];
-                            canvasPixels[destIndex + 1] = elemPixels[srcIndex + 1];
-                            canvasPixels[destIndex + 2] = elemPixels[srcIndex + 2];
-                            canvasPixels[destIndex + 3] = elemPixels[srcIndex + 3];
-                        }
-                    }
-                }
+                // 复制像素到画布（使用缩放后的尺寸）
+                DrawScaledImage(canvasPixels, stride, canvasWidth, canvasHeight,
+                    elemPixels, elemStride, elemWidth, elemHeight,
+                    destX, destY);
 
                 index++;
             }
@@ -322,5 +314,74 @@ public class PngExporter
             null,
             canvasPixels,
             stride);
+    }
+
+    /// <summary>
+    /// 将源图像缩放到目标位置
+    /// </summary>
+    private void DrawScaledImage(
+        byte[] destPixels, int destStride, int destWidth, int destHeight,
+        byte[] srcPixels, int srcStride, int srcWidth, int srcHeight,
+        int destX, int destY)
+    {
+        // 如果尺寸相同，直接复制
+        if (srcWidth == srcPixels.Length / srcStride / 4 && srcHeight == srcPixels.Length / srcStride)
+        {
+            // 原始尺寸，直接复制
+            for (int y = 0; y < srcHeight && destY + y < destHeight; y++)
+            {
+                for (int x = 0; x < srcWidth && destX + x < destWidth; x++)
+                {
+                    if (destX + x < 0 || destY + y < 0) continue;
+
+                    int srcIndex = y * srcStride + x * 4;
+                    int destIndex = (destY + y) * destStride + (destX + x) * 4;
+
+                    if (destIndex + 3 < destPixels.Length)
+                    {
+                        // Alpha 混合
+                        byte srcAlpha = srcPixels[srcIndex + 3];
+                        if (srcAlpha > 0)
+                        {
+                            destPixels[destIndex] = srcPixels[srcIndex];
+                            destPixels[destIndex + 1] = srcPixels[srcIndex + 1];
+                            destPixels[destIndex + 2] = srcPixels[srcIndex + 2];
+                            destPixels[destIndex + 3] = srcPixels[srcIndex + 3];
+                        }
+                    }
+                }
+            }
+        }
+        else
+        {
+            // 需要缩放，使用简单的最近邻采样
+            double scaleX = (double)(srcPixels.Length / srcStride / 4) / srcWidth;
+            double scaleY = (double)(srcPixels.Length / srcStride) / srcHeight;
+
+            for (int y = 0; y < srcHeight && destY + y < destHeight; y++)
+            {
+                for (int x = 0; x < srcWidth && destX + x < destWidth; x++)
+                {
+                    if (destX + x < 0 || destY + y < 0) continue;
+
+                    int srcPixelX = (int)(x * scaleX);
+                    int srcPixelY = (int)(y * scaleY);
+                    int srcIndex = srcPixelY * srcStride + srcPixelX * 4;
+                    int destIndex = (destY + y) * destStride + (destX + x) * 4;
+
+                    if (srcIndex + 3 < srcPixels.Length && destIndex + 3 < destPixels.Length)
+                    {
+                        byte srcAlpha = srcPixels[srcIndex + 3];
+                        if (srcAlpha > 0)
+                        {
+                            destPixels[destIndex] = srcPixels[srcIndex];
+                            destPixels[destIndex + 1] = srcPixels[srcIndex + 1];
+                            destPixels[destIndex + 2] = srcPixels[srcIndex + 2];
+                            destPixels[destIndex + 3] = srcPixels[srcIndex + 3];
+                        }
+                    }
+                }
+            }
+        }
     }
 }

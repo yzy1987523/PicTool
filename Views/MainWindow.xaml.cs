@@ -48,6 +48,21 @@ public partial class MainWindow : Window
     private void PreviewBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         var border = (Border)sender;
+
+        // 如果正在取色模式，执行取色
+        if (ViewModel.IsPickingColor)
+        {
+            var mousePos = e.GetPosition(border);
+
+            // 计算在原始图片上的坐标
+            var imageX = (int)((mousePos.X - ViewModel.PanX) / ViewModel.ZoomLevel);
+            var imageY = (int)((mousePos.Y - ViewModel.PanY) / ViewModel.ZoomLevel);
+
+            ViewModel.PickColorFromImage(imageX, imageY);
+            e.Handled = true;
+            return;
+        }
+
         _isDragging = true;
         _lastMousePosition = e.GetPosition(border);
         border.CaptureMouse();

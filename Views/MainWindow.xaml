@@ -82,9 +82,9 @@
         <!-- ========== 主内容区 (三栏布局) ========== -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="240" />
+                <ColumnDefinition Width="320" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="280" />
+                <ColumnDefinition Width="200" />
             </Grid.ColumnDefinitions>
 
             <!-- 左侧面板：元素列表 -->
@@ -337,10 +337,10 @@
                         <!-- 导出预览 -->
                         <GroupBox Header="👁️ 导出预览"
                                   Style="{StaticResource DarkGroupBoxStyle}">
-                            <Grid Height="150">
+                            <Grid Height="280">
                                 <Image Source="{Binding PreviewImage}"
                                        Stretch="Uniform" />
-                                <TextBlock Text="选择元素查看预览"
+                                <TextBlock Text="勾选元素查看预览"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
                                            Foreground="{StaticResource TextSecondaryBrush}"
