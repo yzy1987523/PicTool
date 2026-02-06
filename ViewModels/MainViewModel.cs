@@ -10,6 +10,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
 using MediaColor = System.Windows.Media.Color;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace PicTool.ViewModels;
@@ -24,6 +25,7 @@ public class MainViewModel : INotifyPropertyChanged
     private string _statusMessage = "就绪";
     private string _imageInfo = "";
     private bool _removeBackground = true;
+    private double _zoomLevel = 1.0;
 
     public ObservableCollection<DetectedElement> DetectedElements { get; } = new();
 
@@ -100,7 +102,27 @@ public class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    public double ZoomLevel
+    {
+        get => _zoomLevel;
+        set
+        {
+            if (Math.Abs(_zoomLevel - value) > 0.001)
+            {
+                _zoomLevel = Math.Clamp(value, 0.1, 3.0);
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(ZoomTransform));
+            }
+        }
+    }
+
+    public ScaleTransform ZoomTransform => new ScaleTransform(ZoomLevel, ZoomLevel);
+
     public ICommand OpenImageCommand { get; }
+    public ICommand ZoomInCommand { get; }
+    public ICommand ZoomOutCommand { get; }
+    public ICommand FitToWindowCommand { get; }
+    public ICommand ActualSizeCommand { get; }
     public ICommand AutoDetectBackgroundCommand { get; }
     public ICommand RedetectCommand { get; }
     public ICommand ExportCommand { get; }
@@ -113,6 +135,10 @@ public class MainViewModel : INotifyPropertyChanged
     public MainViewModel()
     {
         OpenImageCommand = new RelayCommand(OpenImage);
+        ZoomInCommand = new RelayCommand(() => ZoomLevel += 0.1);
+        ZoomOutCommand = new RelayCommand(() => ZoomLevel -= 0.1);
+        FitToWindowCommand = new RelayCommand(FitToWindow);
+        ActualSizeCommand = new RelayCommand(() => ZoomLevel = 1.0);
         AutoDetectBackgroundCommand = new RelayCommand(AutoDetectBackground);
         RedetectCommand = new RelayCommand(Redetect, () => CurrentImage != null);
         ExportCommand = new RelayCommand(Export, () => CurrentImage != null && DetectedElements.Any(e => e.IsSelected));
@@ -134,6 +160,12 @@ public class MainViewModel : INotifyPropertyChanged
                 }
             }
         };
+    }
+
+    private void FitToWindow()
+    {
+        // 简化实现，实际应根据窗口大小计算
+        ZoomLevel = 0.5;
     }
 
     private void OpenImage()

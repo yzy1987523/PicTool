@@ -32,33 +32,53 @@
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Background="#333" Margin="5">
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                    <Grid>
-                        <Image Source="{Binding CurrentImage}" Stretch="None"/>
-                        <ItemsControl ItemsSource="{Binding DetectedElements}" IsHitTestVisible="False">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <Canvas Width="{Binding ImageWidth}" Height="{Binding ImageHeight}"/>
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemContainerStyle>
-                                <Style TargetType="ContentPresenter">
-                                    <Setter Property="Canvas.Left" Value="{Binding Bounds.X}"/>
-                                    <Setter Property="Canvas.Top" Value="{Binding Bounds.Y}"/>
-                                </Style>
-                            </ItemsControl.ItemContainerStyle>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Width="{Binding Bounds.Width}" Height="{Binding Bounds.Height}"
-                                            BorderThickness="2" BorderBrush="{Binding IsSelected, Converter={StaticResource BoolToColorConverter}}">
-                                        <TextBlock Text="{Binding Id}" Foreground="Red" FontSize="12" FontWeight="Bold"
-                                                   Background="White" Padding="2,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Grid>
-                </ScrollViewer>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    
+                    <!-- 缩放控制工具栏 -->
+                    <ToolBar Grid.Row="0" Background="#444">
+                        <Button Content="-" Command="{Binding ZoomOutCommand}" Width="30" Height="24" FontSize="14" FontWeight="Bold"/>
+                        <Slider Value="{Binding ZoomLevel}" Minimum="0.1" Maximum="3.0" TickFrequency="0.1" Width="150" 
+                                VerticalAlignment="Center" Margin="5,0"/>
+                        <Button Content="+" Command="{Binding ZoomInCommand}" Width="30" Height="24" FontSize="14" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding ZoomLevel, StringFormat='{}{0:P0}'}" Foreground="White" VerticalAlignment="Center" Margin="5,0"/>
+                        <Separator Margin="10,0"/>
+                        <Button Content="适应窗口" Command="{Binding FitToWindowCommand}" Margin="5,0"/>
+                        <Button Content="实际大小" Command="{Binding ActualSizeCommand}" Margin="5,0"/>
+                    </ToolBar>
+                    
+                    <!-- 预览区域 -->
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <Grid LayoutTransform="{Binding ZoomTransform}">
+                            <Image Source="{Binding CurrentImage}" Stretch="None"/>
+                            <ItemsControl ItemsSource="{Binding DetectedElements}" IsHitTestVisible="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <Canvas Width="{Binding ImageWidth}" Height="{Binding ImageHeight}"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemContainerStyle>
+                                    <Style TargetType="ContentPresenter">
+                                        <Setter Property="Canvas.Left" Value="{Binding Bounds.X}"/>
+                                        <Setter Property="Canvas.Top" Value="{Binding Bounds.Y}"/>
+                                    </Style>
+                                </ItemsControl.ItemContainerStyle>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="{Binding Bounds.Width}" Height="{Binding Bounds.Height}"
+                                                BorderThickness="2" BorderBrush="{Binding IsSelected, Converter={StaticResource BoolToColorConverter}}">
+                                            <TextBlock Text="{Binding Id}" Foreground="Red" FontSize="12" FontWeight="Bold"
+                                                       Background="White" Padding="2,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
             </Border>
 
             <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
